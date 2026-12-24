@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest package="org.yesmusic.app" version="1.0.0" api-version="6" xmlns="http://tizen.org/ns/packages">
+  <profile name="tv" />
+  <ui-application appid="org.yesmusic.app" exec="YesMusic.dll" type="dotnet" multiple="false" nodisplay="false" taskmanage="true" launch_mode="single">
+    <label>YesMusic</label>
+    <icon>yesmusic.png</icon>
+    <splash-screens>
+      <splash-screen src="splash.png" type="img" dpi="hdpi" orientation="landscape" indicator-display="false" />
+    </splash-screens>
+  </ui-application>
+  <privileges>
+    <privilege>http://tizen.org/privilege/internet</privilege>
+  </privileges>
+</manifest>

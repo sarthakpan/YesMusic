@@ -1,0 +1,275 @@
+# YesMusic
+
+**YesMusic** is a native **YouTube Music** TV client built specifically for Samsung Smart TVs running **Tizen OS** (Tizen 6.0+ / API 6+ / .NET Tizen 8.0), crafted for 10-foot living-room viewing on large 4K displays.
+
+---
+
+## Key Features
+
+- **Real-Time 60 FPS GPU Wave Visualizer**: Custom DALi GLSL polar wave shader (`WaveVisualizerView`) driven by live AAC-LC spectral & `global_gain` envelopes parsed directly from streaming fMP4 audio segments—compact ripples during soft passages and wide multi-contour neon surges on bass drops, layered over an animated drifting space starfield.
+- **Personalized YouTube Music Home**: When signed in, Home dynamically loads your personalized Google account shelves (*Recently played*, *Listen again*, *Mood & genre mixes*, *Artist mixes*, *Forgotten favorites*, *Top charts*), plus live Mood filter chips.
+- **10-Foot TV Interface & Vector Sharpness**: Vector SVG icons, crisp upscaled album artwork, centered focus scaling with non-overflowing cyan focus borders, persistent top profile avatar, and a bottom-right Mini Player Dock for continuous playback while browsing.
+- **Audio-First with Instant Video Toggle**: Play tracks in audio visualizer mode with a synchronized **Playing Next** queue, or switch seamlessly into full-screen Music Video mode, adjustable playback speed, lyrics, captions, SponsorBlock auto-skip, and Shuffle/Repeat modes.
+- **Unified Account & Settings Hub**: Single streamlined view combining Google TV QR device sign-in, account switching/sign-out, playback tuning, theme styles (*Midnight Glass*, *OLED True Black*, *Studio Light*), language, and music region controls.
+
+---
+
+## Table of Contents
+
+1. [End-User Guide (Apps2Samsung)](#end-user-guide-apps2samsung)
+   - [Requirements](#requirements)
+   - [Step 1: Prepare Your Samsung TV](#step-1-prepare-your-samsung-tv)
+   - [Step 2: Install YesMusic via Apps2Samsung](#step-2-install-yesmusic-via-apps2samsung)
+   - [Step 3: First Launch & Sign In](#step-3-first-launch--sign-in)
+   - [Remote Control & Everyday Usage](#remote-control--everyday-usage)
+   - [End-User Troubleshooting](#end-user-troubleshooting)
+2. [Developer Guide](#developer-guide)
+   - [Prerequisites](#prerequisites)
+   - [Project Architecture](#project-architecture)
+   - [Building & Packaging](#building--packaging)
+   - [Installing, Debugging & Live UDP Logs](#installing-debugging--live-udp-logs)
+   - [Extending YesMusic (Adding Screens, Settings & Feeds)](#extending-yesmusic-adding-screens-settings--feeds)
+
+---
+
+# End-User Guide (Apps2Samsung)
+
+> **Installation Note**: End-user installation is supported using **Apps2Samsung** on Windows. No Tizen Studio setup or command-line tools are required.
+
+### Requirements
+- A **Samsung Smart TV** running **Tizen OS 6.0 or newer** (2020+ models supported; built for 1920x1080 scaled cleanly to 4K UHD).
+- A Windows PC on the **same Wi-Fi / LAN network** as your TV.
+- **[Apps2Samsung](https://github.com/jeppevandenberg/Apps2Samsung)** (`Apps2Samsung.exe`).
+- The signed YesMusic package file (`org.yesmusic.app-1.0.0.tpk`).
+
+---
+
+### Step 1: Prepare Your Samsung TV
+
+Choose **one** of the two connection modes supported by Apps2Samsung:
+
+#### Option A: Using TV-Store Relay (Recommended if Developer Mode IP is `127.0.0.1`)
+1. Open the **Apps** section on your Samsung TV.
+2. Enable Developer Mode by pressing **`1` `2` `3` `4` `5`** on your TV remote (`Developer Mode = On`).
+3. Leave Host PC IP as `127.0.0.1`, confirm, and restart the TV (hold the remote **Power** button until the Samsung logo appears, or unplug for a few seconds).
+4. On your TV, open **TV-Store**, go to **Settings**, and turn ON **"Connect from Apps2Samsung"** (requires TV-Store `0.3.14` or newer).
+
+#### Option B: Direct Developer Mode IP
+1. Find your Windows PC's local IPv4 address (e.g., `192.168.x.x`).
+2. Open **Apps** on your Samsung TV, press **`1` `2` `3` `4` `5`** on your remote.
+3. Turn **Developer Mode = On**, enter your **PC's IPv4 address** as the Host PC IP, press OK, and restart the TV.
+
+---
+
+### Step 2: Install YesMusic via Apps2Samsung
+
+1. Launch **`Apps2Samsung.exe`** on your Windows PC.
+2. Click **Scan** (or let Apps2Samsung detect your TV on the local network):
+   - Direct Developer Mode connects on port `26101`.
+   - TV-Store Relay mode connects automatically on port `26201`.
+3. Select your Samsung TV from the discovered device list.
+4. Select the custom package / `.tpk` install option in Apps2Samsung and browse to **`org.yesmusic.app-1.0.0.tpk`**.
+5. Apps2Samsung automatically re-signs the `.tpk` using a certificate matching your TV's DUID and pushes it to `/home/owner/share/tmp/sdk_tools/` on your TV.
+6. Wait for installation to finish (`install completed`), then open **Apps** on your Samsung TV and launch **YesMusic**.
+
+---
+
+### Step 3: First Launch & Sign In
+
+1. **Signing In (Personalized Home & Library)**:
+   - Navigate up to the **Profile circle** in the top-right bar and press **OK** to open the **Account & Settings** hub on the **Account** tab.
+   - Select **Sign In with Google** and press **OK**.
+   - Scan the QR code on your phone (or open `https://www.google.com/device`) and enter the pairing code displayed on your TV.
+   - Once verified, your Google **profile picture** appears in the top navigation bar, and **Home** immediately switches to your personalized YouTube Music shelves.
+2. **Guest Browsing**:
+   - You can browse public discovery shelves, **Explore**, **Charts**, and **Search** immediately without signing in.
+
+---
+
+### Remote Control & Everyday Usage
+
+#### Top Bar & Home Navigation
+| Key / Area | Action |
+|---|---|
+| **Up** from top shelf | Jump into the **Top Navigation Bar** (**Home**, **Explore**, **Charts**, **Playlists**, **Library**, **Search**, **Profile**, **Settings**). |
+| **Left** from Home shelf | Focus the vertical **Mood & Genre Chips** column (*All*, *Relax*, *Energize*, *Workout*, etc.). |
+| **Down** from bottom shelf | Jump into the **Mini Player Dock** (visible in the bottom-right whenever a track is playing/paused in the background). |
+| **OK (`Return`)** | Open/play the focused song, album, mix, playlist, or artist channel. |
+| **Play / Pause** media key | Play or pause active background music from any screen. |
+
+#### Music Player Screen
+| Key / Control | Action |
+|---|---|
+| **Up / Down** | Move focus vertically between **Timeline**, **Transport Controls**, and **Secondary Action Pills**. |
+| **Left / Right** (on Timeline) | Seek backward / forward by your configured Seek Step (`5s`–`60s`, default `10s`). |
+| **Right** (past Transport / Pills) | Enter the **Playing Next** queue panel to pick or preview upcoming songs. |
+| **Transport Row** | `Shuffle`, `Rewind`, `Play/Pause`, `Next`, `Repeat` (Off -> All -> One), `Like`. |
+| **Secondary Pills Row** | **Video** (switch between Audio Visualizer Mode & Video Mode), **Lyrics**, **Quality**, **Captions**, **Speed**, **Audio** track, **Info**, **Stats**. |
+| **Back** | Return to browsing while keeping audio playing in the **Mini Player Dock** (or close overlays/Video Mode controls). |
+
+#### Unified Account & Settings Categories
+- **Account**: Google QR Sign-In / Switch Account, Sign Out, and **Refresh Music Cache** (clears locally cached feeds so Home/Explore/Charts reload cleanly).
+- **Playback**: *Autoplay Queue*, *Seek Step*, *Player Clock* (in the player queue header), *Skip Non-Music & Intros* (SponsorBlock), *Video Mode Resolution* (`720p` / `1080p` / `1440p`), *Captions in Video Mode*, *Hide Video Controls After*, and *Technical Stats Overlay*.
+- **Appearance**: *Theme Style* (`Midnight Glass`, `OLED True Black`, `Studio Light`), *App Language*, and *Music Region & Language* (`en-IN`, `hi-IN`, `en-US`, `en-GB`, `fr-FR`, etc.).
+- **About**: App version (`1.0.0`), Visualizer status, *Diagnostics & Report* (generates an issue QR with device telemetry), and `GPL-3.0` license.
+
+---
+
+### End-User Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| **Apps2Samsung fails to connect / port `26201` refused** | Make sure **TV-Store -> Settings -> Connect from Apps2Samsung** is enabled on the TV if Developer Mode Host IP is `127.0.0.1`. |
+| **Apps2Samsung cannot see the TV (`26101`)** | Confirm PC and TV are on the same network, Developer Mode Host PC IP matches your PC's IPv4 address, and the TV was fully restarted after changing Developer Mode. |
+| **Home still shows old/guest recommendations right after signing in** | Press **OK** on **Account -> Refresh Music Cache**, or reopen YesMusic. |
+| **Visualizer looks subtle during calm songs** | This is intentional—the shader scales wave height to perceptual AAC loudness so soft acoustic/piano sections stay compact and bass drops surge outward. |
+
+---
+
+# Developer Guide
+
+## Prerequisites
+
+- **OS**: Windows 10/11 (or Linux / macOS for CLI builds).
+- **.NET SDK** supporting `Tizen.NET.Sdk/1.2.1` targeting `tizen80` (`.NET 8+` / `.NET 10`).
+- **Tizen Studio CLI (`6.1+`)** installed at `C:\tizen-studio` with the **Samsung Certificate Extension** (`cert-add-on`) if signing `.tpk` bundles from the CLI.
+- **Python 3** (used by `scripts/GenVectors.py` for vector asset generation and quick InnerTube probing).
+- *(Optional, only if modifying C++ core)*: **CMake + ARM Tizen toolchain / Docker** for rebuilding `libyescore.so` from `omegatube-main/core` (a prebuilt `app/YesMusic/lib/libyescore.so` is already bundled for C# builds).
+
+---
+
+## Project Architecture
+
+```text
+YesMusic/
+├── app/YesMusic/
+│   ├── YesMusic.cs                  # NUIApplication lifecycle, screen stack, global remote key routing, EnableDevLog
+│   ├── NativeCore.cs                # P/Invoke bindings to libyescore.so (player, OAuth, InnerTube, SponsorBlock, QR, UDP logs)
+│   ├── BugReport.cs                 # Crash/error telemetry & GitHub issue QR payload
+│   ├── YesMusic.csproj              # Tizen.NET.Sdk/1.2.1 project (tizen80)
+│   ├── tizen-manifest.xml           # App manifest (package="org.yesmusic.app", appid="org.yesmusic.app", internet privilege)
+│   ├── I18n.cs                      # Localization dictionary & T(...) helper
+│   ├── Config/
+│   │   └── AppConfig.cs             # Persistent config.json settings (PlayerOptions, SponsorCategory, Language/Region, Theme)
+│   ├── Data/
+│   │   ├── YouTube.cs               # InnerTube APIs (WEB_REMIX public feeds + TVHTML5 FEtopics_music OAuth personalized feeds, auth.json token refresh, cached AccountInfo)
+│   │   ├── AudioEnvelope.cs         # Streaming fMP4 sidx/moof/trun + AAC-LC global_gain/section_data spectral envelope extractor (43 fps -> 60 fps interpolation)
+│   │   └── LocalStore.cs            # Feed cache (feed-*.json), resume positions (positions.json), play history (history.json)
+│   ├── Ui/
+│   │   ├── WaveVisualizerView.cs    # Custom DALi GLSL quad shader (uBandsA, uBandsB, uAudio animatable uniforms, 8 frequency lobes, 5 contours)
+│   │   ├── PlayerScreen.cs          # 60 FPS audio visualizer + video player, Stopwatch clock interpolation, TrackEnv/DetectBeat, drifting StarDot background, Queue panel
+│   │   ├── HomeScreen.cs            # Home, Explore, Charts, Playlists, Library tab host + dynamic Mood chips + embedded screen host
+│   │   ├── TopNav.cs                # Persistent top bar with YesMusic SVG branding, tabs, live Google avatar photo, Settings button & clock
+│   │   ├── SettingsScreen.cs        # Unified Account (QR sign-in, profile card, cache reset) & Settings (Playback, Appearance, About)
+│   │   ├── SearchScreen.cs          # 10-foot QWERTY + digits keyboard, live suggestions, genre pills, horizontal FeedRow results
+│   │   ├── PlaylistScreen.cs        # Album / Playlist / Mix tracklist view with Play All / Shuffle
+│   │   ├── ChannelScreen.cs         # Artist / Channel header + subscribe toggle + FeedGrid
+│   │   ├── ExploreScreen.cs         # Dedicated Explore shelves view
+│   │   ├── ChartsScreen.cs          # Dedicated Charts shelves view
+│   │   ├── MiniPlayerDock.cs        # Persistent floating Now Playing card + transport controls
+│   │   ├── ShelfList.cs / FeedRow.cs / FeedGrid.cs / Card.cs  # Virtualized lazy-built 10-foot shelf & grid scroll containers
+│   │   ├── UiGuard.cs / UiWork.cs   # Main-thread dispatch (Run, Post, Fire, Tick) & idle-budget lazy card hydration scheduler
+│   │   └── Splash.cs / Widgets.cs / Theme.cs / ConfirmDialog.cs / ListPanel.cs / ReportScreen.cs / SafeErrorScreen.cs
+│   ├── Util/
+│   │   ├── Json.cs                  # Allocation-light JSON parser & serializer
+│   │   └── Qr.cs                    # QR matrix wrapper via native encoder
+│   ├── lib/libyescore.so            # Native C++ ARM media/InnerTube core
+│   ├── res/                         # Vector SVG icons (`res/icons/*.svg`), vector images (`res/images/*.svg`), shaders/backdrops
+│   └── shared/res/                  # Launcher icon (`yesmusic.svg`/`png`) and boot splash (`splash.svg`/`png`)
+├── scripts/
+│   ├── GenVectors.py                # Generates & updates crisp vector SVGs (icons, vinyl rim, waves, YesMusic brand assets)
+│   ├── package.ps1                  # C++ core + C# app build helper
+│   └── install-tv.ps1               # Direct SDB installer helper script
+└── omegatube-main/                  # Read-only reference C++ core & upstream tooling (ignored by git)
+```
+
+---
+
+## Building & Packaging
+
+### 1. Build Release TPK (C# / .NET Tizen)
+
+From the repository root (`D:\Projects\YesMusic`):
+
+```powershell
+dotnet build "D:\Projects\YesMusic\app\YesMusic\YesMusic.csproj" -c Release
+```
+
+Output TPK location:
+`app/YesMusic/bin/Release/tizen80/org.yesmusic.app-1.0.0.tpk`
+
+### 2. Sign with Your Tizen Certificate Profile
+
+```powershell
+& "C:\tizen-studio\tools\ide\bin\tizen.bat" package -t tpk -s <YOUR_CERT_PROFILE> -- "D:\Projects\YesMusic\app\YesMusic\bin\Release\tizen80\org.yesmusic.app-1.0.0.tpk"
+```
+
+> **Important Note on `tizen.bat` & `sdb`**: Running `tizen.bat package` restarts the background `sdb` server daemon, so always run `sdb connect <TV_IP>:<PORT>` **after** `tizen.bat package` before calling `sdb install`.
+
+---
+
+## Installing, Debugging & Live UDP Logs
+
+### Deploy via `sdb` (Developer Debugging)
+
+Use port `26201` when connecting through **TV-Store Relay**, or `26101` for direct Developer Mode:
+
+```powershell
+$sdb = "C:\tizen-studio\tools\sdb.exe"
+$tv  = "192.168.68.101:26201"
+$tpk = "D:\Projects\YesMusic\app\YesMusic\bin\Release\tizen80\org.yesmusic.app-1.0.0.tpk"
+
+& $sdb connect $tv
+& $sdb -s $tv install $tpk
+& $sdb -s $tv shell 0 execute org.yesmusic.app
+```
+
+### Live UDP Log Streaming (`dev.json`)
+
+Samsung Tizen TVs often suppress standard `dlog` output over `sdb`. `YesMusic.EnableDevLog()` initializes real-time UDP logging from both C++ (`libyescore.so`) and C# (`NativeCore.Log(...)`) whenever `app/YesMusic/res/dev.json` is bundled in a dev build:
+
+1. Create temporary `app/YesMusic/res/dev.json` (excluded from git via `.gitignore`):
+   ```json
+   {
+     "logHost": "<YOUR_PC_LAN_IP>",
+     "logPort": 5555
+   }
+   ```
+2. Listen on your PC before launching on TV:
+   ```powershell
+   python -c "import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(('0.0.0.0',5555)); 
+   while True: print(s.recvfrom(8192)[0].decode('utf-8','ignore').strip(), flush=True)"
+   ```
+3. **Delete `app/YesMusic/res/dev.json`** before creating a clean production Release TPK.
+
+---
+
+## Extending YesMusic (Adding Screens, Settings & Feeds)
+
+Follow these conventions used across the codebase so additions match TV rendering & performance constraints cleanly:
+
+### Adding a New Top-Level Screen or Tab
+1. Create a subclass of `YesMusic.Ui.Screen` inside `app/YesMusic/Ui/` implementing `OnShow()`, `OnHide()`, `OnKey(string key)`, and `SyncMiniPlayer()`.
+2. Register the tab label in `TopNav.Tabs` (`TopNav.cs`) if it belongs in the top bar, and wire navigation inside `App.NavigateTab(int index)` (`YesMusic.cs`).
+3. Include a `TopNav` header and `MiniPlayerDock` footer if the screen sits in the main navigation flow, calling `topNav?.RefreshAccount()` and `SyncMiniPlayer()` in `OnShow()`.
+
+### 10-Foot UI & Tizen NUI Rules
+- **No Overflowing Focus Borders**: Always set `PivotPoint = PivotPoint.Center` and `PositionUsesPivotPoint = false` on scalable horizontal rows, tabs, keys, or cards, and leave >= `14px`–`24px` padding inside any `ClippingModeType.ClipChildren` viewport so `Widgets.CreateFocusBorder` (`width + 6, height + 6`) and `Scale` never clip or collide with neighbors.
+- **Thread-Safe Actor Updates**: Never mutate NUI `View` / `TextLabel` / `ImageView` properties from `Task.Run` or background callbacks; wrap UI updates in `UiGuard.Post("Where", () => { ... })`.
+- **Crisp Vector Assets & Artwork**:
+  - Load icons with `Widgets.Icon(name, size, color)` (picks `.svg` first and rasterizes at 2x `DesiredWidth`/`DesiredHeight`). Regenerate or add SVGs in `scripts/GenVectors.py`.
+  - Load remote thumbnails with `YouTube.UpgradeThumb(url, videoId)` into `Widgets.Artwork(...)` (`FittingModeType.ScaleToFill` at 2x pixel density).
+
+### Adding New Preferences
+1. Add the serialized property cleanly with a default in `Config/AppConfig.cs` (`FromJson` / `ToJson`).
+2. Add a `Toggle(...)` or `Choice(...)` row in `SettingsScreen.cs` inside `BuildPlayback` or `BuildAppearance` (and call `Save()` / invalidate caches when changing locale, theme, or feeds).
+
+### Extending InnerTube & Audio Reactive Visualization
+- **Authenticated vs Public InnerTube Requests** (`Data/YouTube.cs`): Public Music catalog calls use `WEB_REMIX` (`BrowseMusicAsync`), while user-personalized TV OAuth calls use `TVHTML5` + `Authorization: Bearer <token>` via `GetAccessTokenAsync()` (reading TV device tokens persisted by `libyescore.so` in `auth.json`).
+- **Audio Visualizer Tuning**: Spectral normalization happens per segment/song pool inside `AudioEnvelope.ApplyNormalization` (`Data/AudioEnvelope.cs`), smoothing & beat triggers happen in `PlayerScreen.OnVisualizerTick` (`Ui/PlayerScreen.cs`), and GLSL shader contours render inside `Ui/WaveVisualizerView.cs`.
+
+---
+
+## License
+
+Licensed under **GPL-3.0**. YesMusic is an independent open-source project and is not affiliated with Google LLC or YouTube.

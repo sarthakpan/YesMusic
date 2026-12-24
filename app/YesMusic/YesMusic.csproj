@@ -1,0 +1,12 @@
+<Project Sdk="Tizen.NET.Sdk/1.2.1">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>tizen80</TargetFramework>
+    <AssemblyName>YesMusic</AssemblyName>
+    <RootNamespace>YesMusic</RootNamespace>
+    <TizenNetPackageVersion>8.0.0.15631</TizenNetPackageVersion>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+</Project>
