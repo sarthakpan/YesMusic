@@ -2554,7 +2554,7 @@ namespace YesMusic.Data
                 try
                 {
                     string status = Json.Str(Call(NativeCore.AuthPoll(deviceCode)), "status", "failed");
-                    if (status == "ok")
+                    if (status == "done" || status == "ok")
                     {
                         ClearAuthCache();
                     }

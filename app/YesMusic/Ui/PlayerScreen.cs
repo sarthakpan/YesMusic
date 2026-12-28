@@ -120,6 +120,8 @@ namespace YesMusic.Ui
         private TextLabel lyricsText;
         private float lyricsScroll;
         private Button shuffleBtn, repeatBtn, likeBtn;
+        private readonly View repeatOneBadge;
+        private readonly TextLabel queueSubLabel;
         private readonly List<SecondaryPill> secondaryButtons = new List<SecondaryPill>();
         private SecondaryPill videoPill, qualityPill, captionsPill, speedPill, audioPill;
         private int secondaryIndex = 0;
@@ -426,6 +428,14 @@ namespace YesMusic.Ui
             int afterPlayX = startX + smallSize + gap + standardSize + gap + playSize + gap;
             MakeButton(Action.Next, "skip_next", afterPlayX, standardY, standardSize);
             repeatBtn = MakeButton(Action.Loop, "repeat", afterPlayX + standardSize + gap, smallY, smallSize);
+            repeatOneBadge = Widgets.Rounded(Theme.AccentGold, 20, 20, 10);
+            repeatOneBadge.Position = new Position(smallSize - 14, -4);
+            var oneLbl = Widgets.Label("1", 12, Color.Black, 20, 20, ellipsis: false);
+            oneLbl.HorizontalAlignment = HorizontalAlignment.Center;
+            oneLbl.VerticalAlignment = VerticalAlignment.Center;
+            repeatOneBadge.Add(oneLbl);
+            repeatOneBadge.Hide();
+            repeatBtn.View.Add(repeatOneBadge);
             likeBtn = MakeButton(Action.Like, "thumb_up", afterPlayX + standardSize + gap + smallSize + gap, smallY, smallSize);
 
             // Secondary Action Pills Row (Video Mode, Lyrics, Quality, Captions, Speed, Audio, Info, Stats)
@@ -449,9 +459,9 @@ namespace YesMusic.Ui
             queueHeader.Position = new Position(36, 24);
             queuePanel.Add(queueHeader);
 
-            var queueSub = Widgets.Label(T("Queue & Upcoming Tracks"), 16, Theme.TextDim, 400, 24);
-            queueSub.Position = new Position(36, 64);
-            queuePanel.Add(queueSub);
+            queueSubLabel = Widgets.Label(T("Queue & Upcoming Tracks"), 16, Theme.TextDim, 560, 24);
+            queueSubLabel.Position = new Position(36, 64);
+            queuePanel.Add(queueSubLabel);
 
             queueClipView = new View { Position = new Position(18, 100), Size = new Size(744, 850), ClippingMode = ClippingModeType.ClipChildren };
             queuePanel.Add(queueClipView);
@@ -595,7 +605,15 @@ namespace YesMusic.Ui
             img.Position = new Position((size - iconSize) / 2, (size - iconSize) / 2);
             view.Add(img);
             chrome.Add(view);
-            var b = new Button { Action = action, View = view, Icon = img, Indicator = null };
+            View indicator = null;
+            if (action == Action.Shuffle || action == Action.Loop || action == Action.Like)
+            {
+                indicator = Widgets.Rounded(Theme.AccentCyan, 18, 5, 2.5f);
+                indicator.Position = new Position(x + (size - 18) / 2, y + size + 6);
+                indicator.Hide();
+                chrome.Add(indicator);
+            }
+            var b = new Button { Action = action, View = view, Icon = img, Indicator = indicator };
             buttons.Add(b);
             return b;
         }
@@ -626,6 +644,7 @@ namespace YesMusic.Ui
             buttonIndex = buttons.IndexOf(playButton);
             if (buttonIndex < 0) buttonIndex = 0;
             ShowChrome(Focus.Buttons);
+            UpdateIndicators();
             if (tick == null)
             {
                 tick = new Timer(250);
@@ -1507,19 +1526,22 @@ namespace YesMusic.Ui
         private void ToggleShuffle()
         {
             shuffleEnabled = !shuffleEnabled;
-            if (shuffleEnabled && queueItems.Count > 1)
+            if (shuffleEnabled)
             {
-                var rng = new Random();
-                int n = queueItems.Count;
-                while (n > 1)
+                if (queueItems.Count > 1)
                 {
-                    n--;
-                    int k = rng.Next(n + 1);
-                    var val = queueItems[k];
-                    queueItems[k] = queueItems[n];
-                    queueItems[n] = val;
+                    var rng = new Random();
+                    int n = queueItems.Count;
+                    while (n > 1)
+                    {
+                        n--;
+                        int k = rng.Next(n + 1);
+                        var val = queueItems[k];
+                        queueItems[k] = queueItems[n];
+                        queueItems[n] = val;
+                    }
+                    RenderQueueRows();
                 }
-                RenderQueueRows();
                 Toast(T("Shuffle On"));
             }
             else
@@ -1813,6 +1835,7 @@ namespace YesMusic.Ui
             {
                 buttonIndex = buttons.IndexOf(playButton);
                 ShowChrome(Focus.Buttons);
+            UpdateIndicators();
             }
         }
 
@@ -2067,6 +2090,7 @@ namespace YesMusic.Ui
                 if (chrome.Visibility)
                 {
                     ShowChrome(Focus.Buttons);
+            UpdateIndicators();
                     buttonIndex = buttons.IndexOf(playButton);
                     RefreshButtons();
                 }
@@ -2137,32 +2161,112 @@ namespace YesMusic.Ui
         {
             for (int i = 0; i < buttons.Count; i++)
             {
+                Button b = buttons[i];
                 bool f = focus == Focus.Buttons && i == buttonIndex;
-                buttons[i].View.BackgroundColor = f ? (buttons[i].Action == Action.PlayPause ? new Color(1f, 0.38f, 0.68f, 1f) : Theme.FocusRingCyan)
-                                                    : (buttons[i].Action == Action.PlayPause ? Theme.AccentPink : Theme.GlassButton);
-                buttons[i].View.Scale = f ? new Vector3(1.18f, 1.18f, 1f) : Vector3.One;
-                if (buttons[i].Icon != null)
+                bool active = false;
+                Color activeColor = Theme.AccentCyan;
+                Color activeBg = Theme.GlassButton;
+
+                if (b.Action == Action.Shuffle)
                 {
-                    buttons[i].Icon.Color = (f || buttons[i].Action == Action.PlayPause) ? (f && buttons[i].Action != Action.PlayPause ? Color.Black : Color.White) : Theme.Text;
+                    active = shuffleEnabled;
+                    activeColor = Theme.AccentCyan;
+                    activeBg = new Color(0f, 0.94f, 1f, 0.24f);
+                }
+                else if (b.Action == Action.Loop)
+                {
+                    if (repeatMode == 2)
+                    {
+                        active = true;
+                        activeColor = Theme.AccentGold;
+                        activeBg = new Color(1f, 0.84f, 0f, 0.24f);
+                        if (b.Icon != null) b.Icon.ResourceUrl = Theme.Icon("repeat_one");
+                    }
+                    else if (repeatMode == 1)
+                    {
+                        active = true;
+                        activeColor = Theme.AccentPink;
+                        activeBg = new Color(1f, 0.18f, 0.58f, 0.24f);
+                        if (b.Icon != null) b.Icon.ResourceUrl = Theme.Icon("repeat");
+                    }
+                    else
+                    {
+                        if (b.Icon != null) b.Icon.ResourceUrl = Theme.Icon("repeat");
+                    }
+                }
+                else if (b.Action == Action.Like && details != null && details.LikeStatus == "LIKE")
+                {
+                    active = true;
+                    activeColor = Theme.AccentPink;
+                    activeBg = new Color(1f, 0.18f, 0.58f, 0.24f);
+                }
+
+                if (b.Action == Action.PlayPause)
+                {
+                    b.View.BackgroundColor = f ? new Color(1f, 0.38f, 0.68f, 1f) : Theme.AccentPink;
+                    if (b.Icon != null) b.Icon.Color = Color.White;
+                }
+                else if (f)
+                {
+                    b.View.BackgroundColor = active ? activeColor : Theme.FocusRingCyan;
+                    if (b.Icon != null) b.Icon.Color = Color.Black;
+                }
+                else if (active)
+                {
+                    b.View.BackgroundColor = activeBg;
+                    if (b.Icon != null) b.Icon.Color = activeColor;
+                }
+                else
+                {
+                    b.View.BackgroundColor = Theme.GlassButton;
+                    if (b.Icon != null) b.Icon.Color = Theme.Text;
+                }
+
+                b.View.Scale = f ? new Vector3(1.18f, 1.18f, 1f) : Vector3.One;
+
+                if (b.Indicator != null)
+                {
+                    if (active)
+                    {
+                        b.Indicator.BackgroundColor = activeColor;
+                        b.Indicator.Show();
+                    }
+                    else
+                    {
+                        b.Indicator.Hide();
+                    }
                 }
             }
+
+            if (repeatOneBadge != null)
+            {
+                if (repeatMode == 2) repeatOneBadge.Show();
+                else repeatOneBadge.Hide();
+            }
+
             tooltip?.Hide();
         }
 
         private void UpdateIndicators()
         {
-            if (shuffleBtn?.Icon != null)
+            RefreshButtons();
+            if (queueSubLabel != null)
             {
-                shuffleBtn.Icon.Color = shuffleEnabled ? Theme.Accent : Theme.Text;
-            }
-            if (repeatBtn?.Icon != null)
-            {
-                repeatBtn.Icon.ResourceUrl = Theme.Icon("repeat");
-                repeatBtn.Icon.Color = repeatMode == 2 ? Theme.AccentCyan : repeatMode == 1 ? Theme.AccentPink : Theme.Text;
-            }
-            if (likeBtn?.Icon != null && details != null)
-            {
-                likeBtn.Icon.Color = details.LikeStatus == "LIKE" ? Theme.Accent : Theme.Text;
+                var modes = new List<string>();
+                if (shuffleEnabled) modes.Add(T("Shuffle On"));
+                if (repeatMode == 2) modes.Add(T("Repeat One"));
+                else if (repeatMode == 1) modes.Add(T("Repeat All"));
+
+                if (modes.Count > 0)
+                {
+                    queueSubLabel.Text = string.Join("  •  ", modes);
+                    queueSubLabel.TextColor = repeatMode == 2 ? Theme.AccentGold : (repeatMode == 1 ? Theme.AccentPink : Theme.AccentCyan);
+                }
+                else
+                {
+                    queueSubLabel.Text = T("Queue & Upcoming Tracks");
+                    queueSubLabel.TextColor = Theme.TextDim;
+                }
             }
             if (speedPill != null)
             {
@@ -2230,6 +2334,7 @@ namespace YesMusic.Ui
                 {
                     buttonIndex = buttons.IndexOf(playButton);
                     ShowChrome(Focus.Buttons);
+            UpdateIndicators();
                 }
                 else if (focus != Focus.Panel && focus != Focus.Info && focus != Focus.UpNext)
                 {
@@ -2276,6 +2381,7 @@ namespace YesMusic.Ui
                         TogglePause();
                         buttonIndex = buttons.IndexOf(playButton);
                         ShowChrome(Focus.Buttons);
+            UpdateIndicators();
                     }
                     else if ((key == "Left" || key == "Right") && !live)
                     {
@@ -2290,6 +2396,7 @@ namespace YesMusic.Ui
                     {
                         buttonIndex = buttons.IndexOf(playButton);
                         ShowChrome(Focus.Buttons);
+            UpdateIndicators();
                     }
                     return true;
 
@@ -2929,6 +3036,7 @@ namespace YesMusic.Ui
             upNext.Hide();
             buttonIndex = buttons.IndexOf(playButton);
             ShowChrome(Focus.Buttons);
+            UpdateIndicators();
         }
 
         // ---------------------------------------------------------------- playback helpers

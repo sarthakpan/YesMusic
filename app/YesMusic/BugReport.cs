@@ -14,7 +14,7 @@ namespace YesMusic
     public static class BugReport
     {
         // Not read from remote-config.json (updates.repo): that needs the core.
-        private const string IssueBase = "https://github.com/IIyn/YesMusic/issues/new?template=bug.yml";
+        private const string IssueBase = "https://github.com/sarthakpan/YesMusic/issues/new";
         // QR code version ~24 at ECC low: still easy to scan from the couch on a 1080p screen.
         private const int UrlBudget = 1100;
 
@@ -127,7 +127,7 @@ namespace YesMusic
                 catch (Exception)
                 {
                 }
-                return CoreLoaded ? NativeCore.Version : "?";
+                return typeof(BugReport).Assembly.GetName().Version?.ToString(3) ?? "1.0.1";
             }
         }
 
@@ -192,8 +192,8 @@ namespace YesMusic
             {
                 sb.Append("=== crash ===\n").Append(Redact(crash)).Append("\n\n");
             }
-            sb.Append("=== this session ===\n").Append(RedactLog(LogFile("yesmusic.log", "omega.log"))).Append('\n');
-            sb.Append("=== previous session ===\n").Append(RedactLog(LogFile("yesmusic.log.prev", "omega.log.prev")));
+            sb.Append("=== this session ===\n").Append(RedactLog(LogFile("yesmusic.log"))).Append('\n');
+            sb.Append("=== previous session ===\n").Append(RedactLog(LogFile("yesmusic.log.prev")));
             return sb.ToString();
         }
 
@@ -202,7 +202,7 @@ namespace YesMusic
         public static string IssueUrl(string crash, string fullLogUrl)
         {
             string title = crash != null ? $"Crash on {Model} (Tizen {TizenVersion})" : $"Problem on {Model} (Tizen {TizenVersion})";
-            string url = IssueBase + "&title=" + Enc(title) + "&version=" + Enc(AppVersion) + "&device=" + Enc(DeviceInfo());
+            string url = IssueBase + "?title=" + Enc(title) + "&version=" + Enc(AppVersion) + "&device=" + Enc(DeviceInfo());
             if (!string.IsNullOrEmpty(fullLogUrl))
             {
                 url += "&fulllog=" + Enc(fullLogUrl);

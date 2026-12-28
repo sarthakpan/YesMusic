@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace YesMusic
 {
-    // P/Invoke bindings to libyescore.so (see core/include/omega/core.h).
+    // P/Invoke bindings to libyescore.so.
     public static class NativeCore
     {
         private const string Lib = "yescore";

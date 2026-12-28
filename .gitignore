@@ -1,6 +1,3 @@
-# Reference clone — read-only, not part of the YesMusic repo
-/omegatube-main/
-
 # Build outputs
 /app/YesMusic/bin/
 /app/YesMusic/obj/

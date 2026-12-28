@@ -21,9 +21,20 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Sync version with release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          sed -i "s/version=\"[^\"]*\"/version=\"${TAG_VERSION}\"/" app/YesMusic/tizen-manifest.xml
+          echo "RELEASE_VERSION=${TAG_VERSION}" >> "$GITHUB_ENV"
+
       - name: Build Release TPK
         run: |
-          dotnet build app/YesMusic/YesMusic.csproj -c Release
+          VER_ARG=""
+          if [ -n "${RELEASE_VERSION:-}" ]; then
+            VER_ARG="-p:Version=${RELEASE_VERSION}"
+          fi
+          dotnet build app/YesMusic/YesMusic.csproj -c Release $VER_ARG
           ls -la app/YesMusic/bin/Release/tizen80/*.tpk
 
       - name: Create GitHub Release

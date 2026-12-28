@@ -13,7 +13,7 @@ $CertDir = "$Work\certificate"
 $Sdb = "$TizenStudio\tools\sdb.exe"
 $Tizen = "$TizenStudio\tools\ide\bin\tizen.bat"
 $ProjectRoot = "D:\Projects\YesMusic"
-$TpkSource = "$ProjectRoot\app\YesMusic\bin\Release\tizen80\org.yesmusic.app-1.0.0.tpk"
+$TpkSource = (Get-ChildItem "$ProjectRoot\app\YesMusic\bin\Release\tizen80\org.yesmusic.app-*.tpk" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
 
 function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 function Fail($text) { throw $text }
@@ -84,7 +84,7 @@ function Setup-Certificate {
         return
     }
     Step 'Generating Samsung Developer Certificate for this TV...'
-    $javaSrc = "D:\Projects\YesMusic\omegatube-main\tools\samsung-cert\SamsungCert.java"
+    $javaSrc = "$ProjectRoot\scripts\SamsungCert.java"
     $plugin = Get-ChildItem "$TizenStudio\tools\certificate-manager\plugins\org.tizen.common.cert_*.jar" | Select-Object -First 1
     Remove-Item -Recurse -Force "$Work\certjar" -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force "$Work\certjar" | Out-Null

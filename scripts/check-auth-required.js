@@ -83,6 +83,6 @@ function post(url, body, hdrs) {
   console.log('FEhistory and Liked Music (VL...) require OAuth Bearer token from your Google account.');
   console.log('Your account is signed in via NativeCore OAuth (TV client), but that token is for www.youtube.com TVHTML5 client, not WEB_REMIX.');
   console.log('Solution: Use NativeCore.YtBrowse with TVHTML5 client and Authorization header from shared_auth().access_token().');
-  console.log('We need to expose native token via omega_auth_access_token() (currently missing from core.h).');
-  console.log('Alternative: The Omegatube core already has shared_auth().access_token() - we can add a simple omega_auth_token() C function.');
+  console.log('We need the native OAuth access token exposed from NativeCore.');
+  console.log('The YesMusic native core already maintains shared_auth().access_token() internally.');
 })();

@@ -40,7 +40,7 @@
 - A **Samsung Smart TV** running **Tizen OS 6.0 or newer** (2020+ models supported; built for 1920x1080 scaled cleanly to 4K UHD).
 - A Windows PC on the **same Wi-Fi / LAN network** as your TV.
 - **[Apps2Samsung](https://github.com/jeppevandenberg/Apps2Samsung)** (`Apps2Samsung.exe`).
-- The signed YesMusic package file (`org.yesmusic.app-1.0.0.tpk`).
+- The signed YesMusic package file (`org.yesmusic.app-<version>.tpk`).
 
 ---
 
@@ -68,7 +68,7 @@ Choose **one** of the two connection modes supported by Apps2Samsung:
    - Direct Developer Mode connects on port `26101`.
    - TV-Store Relay mode connects automatically on port `26201`.
 3. Select your Samsung TV from the discovered device list.
-4. Select the custom package / `.tpk` install option in Apps2Samsung and browse to **`org.yesmusic.app-1.0.0.tpk`**.
+4. Select the custom package / `.tpk` install option in Apps2Samsung and browse to the downloaded **`org.yesmusic.app-<version>.tpk`**.
 5. Apps2Samsung automatically re-signs the `.tpk` using a certificate matching your TV's DUID and pushes it to `/home/owner/share/tmp/sdk_tools/` on your TV.
 6. Wait for installation to finish (`install completed`), then open **Apps** on your Samsung TV and launch **YesMusic**.
 
@@ -111,7 +111,7 @@ Choose **one** of the two connection modes supported by Apps2Samsung:
 - **Account**: Google QR Sign-In / Switch Account, Sign Out, and **Refresh Music Cache** (clears locally cached feeds so Home/Explore/Charts reload cleanly).
 - **Playback**: *Autoplay Queue*, *Seek Step*, *Player Clock* (in the player queue header), *Skip Non-Music & Intros* (SponsorBlock), *Video Mode Resolution* (`720p` / `1080p` / `1440p`), *Captions in Video Mode*, *Hide Video Controls After*, and *Technical Stats Overlay*.
 - **Appearance**: *Theme Style* (`Midnight Glass`, `OLED True Black`, `Studio Light`), *App Language*, and *Music Region & Language* (`en-IN`, `hi-IN`, `en-US`, `en-GB`, `fr-FR`, etc.).
-- **About**: App version (`1.0.0`), Visualizer status, *Diagnostics & Report* (generates an issue QR with device telemetry), and `GPL-3.0` license.
+- **About**: App version (synced to release tag), Visualizer status, *Diagnostics & Report* (generates an issue QR with device telemetry), and `GPL-3.0` license.
 
 ---
 
@@ -134,7 +134,7 @@ Choose **one** of the two connection modes supported by Apps2Samsung:
 - **.NET SDK** supporting `Tizen.NET.Sdk/1.2.1` targeting `tizen80` (`.NET 8+` / `.NET 10`).
 - **Tizen Studio CLI (`6.1+`)** installed at `C:\tizen-studio` with the **Samsung Certificate Extension** (`cert-add-on`) if signing `.tpk` bundles from the CLI.
 - **Python 3** (used by `scripts/GenVectors.py` for vector asset generation and quick InnerTube probing).
-- *(Optional, only if modifying C++ core)*: **CMake + ARM Tizen toolchain / Docker** for rebuilding `libyescore.so` from `omegatube-main/core` (a prebuilt `app/YesMusic/lib/libyescore.so` is already bundled for C# builds).
+- *(Optional, only if modifying C++ core)*: **CMake + ARM Tizen toolchain / Docker** for rebuilding `libyescore.so` from `core/` (a prebuilt `app/YesMusic/lib/libyescore.so` is already bundled for C# builds).
 
 ---
 
@@ -179,8 +179,8 @@ YesMusic/
 ├── scripts/
 │   ├── GenVectors.py                # Generates & updates crisp vector SVGs (icons, vinyl rim, waves, YesMusic brand assets)
 │   ├── package.ps1                  # C++ core + C# app build helper
+│   ├── SamsungCert.java             # Headless Samsung certificate generator helper
 │   └── install-tv.ps1               # Direct SDB installer helper script
-└── omegatube-main/                  # Read-only reference C++ core & upstream tooling (ignored by git)
 ```
 
 ---
@@ -196,12 +196,12 @@ dotnet build "D:\Projects\YesMusic\app\YesMusic\YesMusic.csproj" -c Release
 ```
 
 Output TPK location:
-`app/YesMusic/bin/Release/tizen80/org.yesmusic.app-1.0.0.tpk`
+`app/YesMusic/bin/Release/tizen80/org.yesmusic.app-<version>.tpk`
 
 ### 2. Sign with Your Tizen Certificate Profile
 
 ```powershell
-& "C:\tizen-studio\tools\ide\bin\tizen.bat" package -t tpk -s <YOUR_CERT_PROFILE> -- "D:\Projects\YesMusic\app\YesMusic\bin\Release\tizen80\org.yesmusic.app-1.0.0.tpk"
+& "C:\tizen-studio\tools\ide\bin\tizen.bat" package -t tpk -s <YOUR_CERT_PROFILE> -- "D:\Projects\YesMusic\app\YesMusic\bin\Release\tizen80\org.yesmusic.app-<version>.tpk"
 ```
 
 > **Important Note on `tizen.bat` & `sdb`**: Running `tizen.bat package` restarts the background `sdb` server daemon, so always run `sdb connect <TV_IP>:<PORT>` **after** `tizen.bat package` before calling `sdb install`.
@@ -217,7 +217,7 @@ Use port `26201` when connecting through **TV-Store Relay**, or `26101` for dire
 ```powershell
 $sdb = "C:\tizen-studio\tools\sdb.exe"
 $tv  = "192.168.68.101:26201"
-$tpk = "D:\Projects\YesMusic\app\YesMusic\bin\Release\tizen80\org.yesmusic.app-1.0.0.tpk"
+$tpk = (Get-ChildItem "D:\Projects\YesMusic\app\YesMusic\bin\Release\tizen80\org.yesmusic.app-*.tpk" | Select-Object -First 1).FullName
 
 & $sdb connect $tv
 & $sdb -s $tv install $tpk

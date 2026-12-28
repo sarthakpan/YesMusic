@@ -86,5 +86,5 @@ function post(url, body, hdrs) {
   console.log('Library (FEhistory, FElibrary) requires OAuth access token.');
   console.log('Without a valid Authorization: Bearer <token> header, music.youtube.com returns 401.');
   console.log('Our current NativeCore.AuthGetToken() is not exporting a valid token, so requests fail with 401.');
-  console.log('Solution: Expose access token via omega_auth_access_token native function or use TVHTML5 account-aware browse.');
+  console.log('Solution: Expose access token via NativeCore or use TVHTML5 account-aware browse.');
 })();

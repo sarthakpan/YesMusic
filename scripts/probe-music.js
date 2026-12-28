@@ -43,7 +43,7 @@ function post(url, body, hdrs) {
   if (v) mver = v[1];
   console.log('Visitor len:', visitor.length, 'version:', mver);
 
-  console.log('[2] Fetch visitor data from www.youtube.com as in OmegaTube core');
+  console.log('[2] Fetch visitor data from www.youtube.com as in YesMusic core');
   const ytRes = await get('https://www.youtube.com/', headers);
   const yt = ytRes.body.match(/"VISITOR_DATA":"([^"]+)"/);
   const ytVer = ytRes.body.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/);

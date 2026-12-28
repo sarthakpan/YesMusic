@@ -97,7 +97,7 @@ namespace YesMusic
             }
         }
 
-        // Remote config (InnerTube clients...) then the GitHub release check, off the UI thread.
+        // Remote config (InnerTube clients...) then check sarthakpan/YesMusic GitHub releases, off the UI thread.
         private async System.Threading.Tasks.Task RefreshRemote()
         {
             if (!BugReport.CoreLoaded) return;
@@ -108,11 +108,24 @@ namespace YesMusic
                 {
                     return;
                 }
-                object update = await System.Threading.Tasks.Task.Run(() => YouTube.Call(NativeCore.UpdateCheck()));
-                if (Util.Json.Bool(update, "available"))
+                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+                http.DefaultRequestHeaders.UserAgent.ParseAdd($"YesMusic/{BugReport.AppVersion}");
+                string json = await http.GetStringAsync("https://api.github.com/repos/sarthakpan/YesMusic/releases/latest");
+                object latest = Util.Json.Parse(json);
+                string tag = Util.Json.Str(latest, "tag_name");
+                string htmlUrl = Util.Json.Str(latest, "html_url");
+                if (System.Version.TryParse(tag.TrimStart('v', 'V'), out System.Version latestVer) &&
+                    System.Version.TryParse(BugReport.AppVersion.TrimStart('v', 'V'), out System.Version currentVer) &&
+                    latestVer > currentVer)
                 {
+                    var update = new Dictionary<string, object>
+                    {
+                        ["available"] = true,
+                        ["version"] = tag,
+                        ["url"] = htmlUrl,
+                    };
                     NewRelease = update;
-                    Home?.ShowUpdate(Util.Json.Str(update, "version"), Util.Json.Str(update, "url"));
+                    Home?.ShowUpdate(tag, htmlUrl);
                 }
             }
             catch (Exception ex)

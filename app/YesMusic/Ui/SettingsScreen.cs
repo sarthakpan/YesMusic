@@ -153,7 +153,7 @@ namespace YesMusic.Ui
             AddCategory(T("About"), "info_outline", T("YesMusic version, diagnostics & license"), "Version & diagnostics", BuildAbout);
 
             // ---------------- Right Pane: Option List + Inline QR Sign-In ----------------
-            var verSub = Widgets.Label($"YesMusic • {NativeCore.Version}", 13, Theme.TextDim, 400, 24, ellipsis: false);
+            var verSub = Widgets.Label($"YesMusic • v{BugReport.AppVersion}", 13, Theme.TextDim, 400, 24, ellipsis: false);
             verSub.HorizontalAlignment = HorizontalAlignment.End;
             verSub.Position = new Position(1460, 100);
             Root.Add(verSub);
@@ -199,9 +199,9 @@ namespace YesMusic.Ui
             qrCodeLabel.Position = new Position(410, 194);
             qrPanel.Add(qrCodeLabel);
 
-            qrStatusLabel = Widgets.Label("", 18, Theme.TextDim, 740, 120, ellipsis: false);
+            qrStatusLabel = Widgets.Label("", 18, Theme.TextDim, 740, 220, ellipsis: false);
             qrStatusLabel.MultiLine = true;
-            qrStatusLabel.Position = new Position(410, 338);
+            qrStatusLabel.Position = new Position(410, 332);
             qrPanel.Add(qrStatusLabel);
 
             qrCancelBtn = new Widgets.PillButton(T("Cancel"), null, 240, 60);
@@ -508,7 +508,7 @@ namespace YesMusic.Ui
 
         private void BuildAbout(List<Row> l)
         {
-            l.Add(new Row { Title = T("YesMusic"), Hint = T("Native 10-foot YouTube Music client for Samsung TV"), Value = () => "v1.0.0" });
+            l.Add(new Row { Title = T("YesMusic"), Hint = T("Native 10-foot YouTube Music client for Samsung TV"), Value = () => "v" + BugReport.AppVersion });
             l.Add(new Row { Title = T("Audio Visualizer"), Hint = T("60 FPS AAC spectral wave shader with beat contrast"), Value = () => T("Active") });
             l.Add(new Row
             {
@@ -625,12 +625,16 @@ namespace YesMusic.Ui
                 if (closed || !qrActive || gen != qrGen) return;
 
                 string err = Json.Str(res, "error", null);
-                string deviceCode = Json.Str(res, "device_code");
-                string userCode = Json.Str(res, "user_code");
-                string verificationUrl = Json.Str(res, "verification_url");
+                string deviceCode = Json.Str(res, "deviceCode");
+                if (string.IsNullOrEmpty(deviceCode)) deviceCode = Json.Str(res, "device_code");
+                string userCode = Json.Str(res, "userCode");
+                if (string.IsNullOrEmpty(userCode)) userCode = Json.Str(res, "user_code");
+                string verificationUrl = Json.Str(res, "verificationUrl");
+                if (string.IsNullOrEmpty(verificationUrl)) verificationUrl = Json.Str(res, "verification_url");
+                string qrUrl = Json.Str(res, "qrUrl");
                 int interval = Math.Max(3, (int)Json.Num(res, "interval", 5));
 
-                if (err != null || string.IsNullOrEmpty(deviceCode) || string.IsNullOrEmpty(userCode))
+                if (!string.IsNullOrEmpty(err) || string.IsNullOrEmpty(deviceCode) || string.IsNullOrEmpty(userCode))
                 {
                     qrCodeLabel.Text = T("Sign-In Unavailable");
                     qrStatusLabel.Text = !string.IsNullOrEmpty(err) ? err : T("Could not start Google TV sign-in right now.");
@@ -638,7 +642,13 @@ namespace YesMusic.Ui
                 }
 
                 string fullUrl = string.IsNullOrEmpty(verificationUrl) ? "https://www.google.com/device" : verificationUrl;
-                Widgets.DrawQr(qrHost, 320, YouTube.Qr(fullUrl));
+                string qrTarget = string.IsNullOrEmpty(qrUrl) ? fullUrl : qrUrl;
+                List<string> qrRows = YouTube.Qr(qrTarget);
+                if (qrRows == null || qrRows.Count == 0)
+                {
+                    qrRows = Qr.Encode(qrTarget, medium: true);
+                }
+                Widgets.DrawQr(qrHost, 320, qrRows);
                 qrCodeLabel.Text = userCode;
                 qrStatusLabel.Text = $"{fullUrl}\n\n" + T("Waiting for you to confirm on your phone...");
 
@@ -650,7 +660,7 @@ namespace YesMusic.Ui
                     string status = await YouTube.PollSignIn(deviceCode);
                     if (closed || !qrActive || gen != qrGen) break;
 
-                    if (status == "ok")
+                    if (status == "done" || status == "ok")
                     {
                         CancelQr();
                         LocalStore.ClearFeeds();
@@ -660,7 +670,7 @@ namespace YesMusic.Ui
                     }
                     if (status == "slow_down")
                     {
-                        interval += 3;
+                        interval += 5;
                     }
                     else if (status != "pending")
                     {
