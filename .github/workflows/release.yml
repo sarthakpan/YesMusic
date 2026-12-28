@@ -31,7 +31,7 @@ jobs:
           p = "app/YesMusic/tizen-manifest.xml"
           v = os.environ["TAG_VERSION"].lstrip("vV")
           t = open(p, encoding="utf-8").read()
-          t = re.sub(r"(<manifest\b[^>]*\bversion=\")[^\"]*(\")", rf"\g<1>{v}\2", t, count=1)
+          t = re.sub(r"(<manifest\b[^>]*?(?<![-\w])version=\")[^\"]*(\")", rf"\g<1>{v}\2", t, count=1)
           open(p, "w", encoding="utf-8").write(t)
           '
           echo "RELEASE_VERSION=${TAG_VERSION}" >> "$GITHUB_ENV"

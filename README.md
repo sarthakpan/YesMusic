@@ -63,6 +63,16 @@ Choose **one** of the two connection modes supported by Apps2Samsung:
 
 ### Step 2: Install YesMusic via Apps2Samsung
 
+#### Recommended: Add the Official YesMusic Repository (Auto-Updates + TV-Store)
+1. Launch **`Apps2Samsung.exe`** on your Windows PC and select your TV.
+2. Go to **Settings > Installing > Your sources > Add a source** and paste:
+   ```text
+   https://sarthakpan.github.io/yesmusic-apps/repository.json.signed
+   ```
+3. Verify the key fingerprint matches `3226fce9fd59c1ddaff463b1cd69df3d9ae126e464815dd7c2db98024a86fdbe` and approve.
+4. Install **YesMusic** from Apps2Samsung (or use **Toolbox > Send sources to TV** to browse & install directly inside **TV-Store** on your TV).
+
+#### Manual `.tpk` Install
 1. Launch **`Apps2Samsung.exe`** on your Windows PC.
 2. Click **Scan** (or let Apps2Samsung detect your TV on the local network):
    - Direct Developer Mode connects on port `26101`.
