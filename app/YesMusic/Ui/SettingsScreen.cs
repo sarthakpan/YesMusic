@@ -508,7 +508,7 @@ namespace YesMusic.Ui
 
         private void BuildAbout(List<Row> l)
         {
-            l.Add(new Row { Title = T("YesMusic"), Hint = T("Native 10-foot YouTube Music client for Samsung TV"), Value = () => "v" + BugReport.AppVersion });
+            l.Add(new Row { Title = T("YesMusic"), Hint = T("Native YouTube Music client for Samsung TV"), Value = () => "v" + BugReport.AppVersion });
             l.Add(new Row { Title = T("Audio Visualizer"), Hint = T("60 FPS AAC spectral wave shader with beat contrast"), Value = () => T("Active") });
             l.Add(new Row
             {
@@ -517,7 +517,7 @@ namespace YesMusic.Ui
                 Value = () => T("Open"),
                 Activate = () => App.Push(new ReportScreen(App, null, false)),
             });
-            l.Add(new Row { Title = T("License"), Hint = T("Free open-source software, no ads and no tracking"), Value = () => "GPL-3.0" });
+            l.Add(new Row { Title = T("License"), Hint = T("Free open-source software (GPL-3.0), based on OmegaTube"), Value = () => "GPL-3.0" });
         }
 
         private int CurrentThemeIndex()

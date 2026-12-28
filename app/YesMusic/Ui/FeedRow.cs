@@ -27,8 +27,14 @@ namespace YesMusic.Ui
         {
             var upcoming = new List<VideoItem>();
             var history = new List<VideoItem>();
-            for (int i = FocusIndex + 1; i < items.Count; i++) upcoming.Add(items[i]);
-            for (int i = 0; i < FocusIndex; i++) history.Add(items[i]);
+            for (int i = FocusIndex + 1; i < items.Count; i++)
+            {
+                if (items[i] != null && items[i].IsPlayableTrack) upcoming.Add(items[i]);
+            }
+            for (int i = 0; i < FocusIndex; i++)
+            {
+                if (items[i] != null && items[i].IsPlayableTrack) history.Add(items[i]);
+            }
             return (upcoming, history);
         }
 

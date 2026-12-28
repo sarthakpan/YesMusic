@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-and-release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,15 +26,24 @@ jobs:
         run: |
           TAG_VERSION="${GITHUB_REF_NAME#v}"
           export TAG_VERSION
+          echo "${TAG_VERSION}" > VERSION
           python3 -c '
           import os, re
-          p = "app/YesMusic/tizen-manifest.xml"
           v = os.environ["TAG_VERSION"].lstrip("vV")
-          t = open(p, encoding="utf-8").read()
-          t = re.sub(r"(<manifest\b[^>]*?(?<![-\w])version=\")[^\"]*(\")", rf"\g<1>{v}\2", t, count=1)
-          open(p, "w", encoding="utf-8").write(t)
+          mp = "app/YesMusic/tizen-manifest.xml"
+          mt = open(mp, encoding="utf-8").read()
+          mt = re.sub(r"(<manifest\b[^>]*?(?<![-\w])version=\")[^\"]*(\")", rf"\g<1>{v}\2", mt, count=1)
+          open(mp, "w", encoding="utf-8").write(mt)
           '
           echo "RELEASE_VERSION=${TAG_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Fetch native core third-party sources
+        run: |
+          chmod +x scripts/fetch-deps.sh scripts/build-core.sh
+          scripts/fetch-deps.sh
+
+      - name: Cross-compile libyescore.so from core/
+        run: scripts/build-core.sh
 
       - name: Build Release TPK
         run: |

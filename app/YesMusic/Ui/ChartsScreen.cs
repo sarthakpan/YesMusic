@@ -5,7 +5,7 @@ using Tizen.NUI.BaseComponents;
 
 namespace YesMusic.Ui
 {
-    // Charts Screen: 10-foot TV experience dynamically displaying YouTube Music's
+    // Charts Screen: TV view dynamically displaying YouTube Music's
     // Charts shelves (Top 100 Music Videos, Trending, Top Artists, Charts by Genre) via ShelfList.
     public class ChartsScreen : Screen
     {

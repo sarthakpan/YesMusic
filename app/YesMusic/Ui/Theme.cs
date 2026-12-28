@@ -84,7 +84,7 @@ namespace YesMusic.Ui
         public static Color GlassButton => IsLight ? new Color(0.92f, 0.94f, 0.97f, 0.92f) : new Color(1f, 1f, 1f, 0.08f);
         public static Color GlassButtonFocused => AccentPink;
 
-        // --- Typography Sizing for 10-foot TV viewing ---
+        // --- Typography Sizing for TV viewing ---
         public const float HeroTitleSize = 46f;
         public const float TitleSize = 34f;
         public const float SubtitleSize = 26f;

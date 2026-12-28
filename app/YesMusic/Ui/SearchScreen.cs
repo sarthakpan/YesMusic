@@ -8,7 +8,7 @@ using static YesMusic.I18n;
 
 namespace YesMusic.Ui
 {
-    // Search Screen: 10-foot TV experience with QWERTY keyboard including default numbers row,
+    // Search Screen: TV view with QWERTY keyboard including default numbers row,
     // live dynamic search suggestions from YouTube, and real-time search results.
     public class SearchScreen : Screen
     {
@@ -87,7 +87,7 @@ namespace YesMusic.Ui
             inputBox.Add(queryLabel);
             Root.Add(inputBox);
 
-            // 10-foot On-Screen Keyboard with Numbers Row (Row 0)
+            // TV On-Screen Keyboard with Numbers Row (Row 0)
             int kbY = 154;
             int keyW = 74;
             int keyH = 48;

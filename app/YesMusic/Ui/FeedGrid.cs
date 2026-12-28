@@ -32,13 +32,25 @@ namespace YesMusic.Ui
             var history = new List<VideoItem>();
             if (inHighlights)
             {
-                for (int i = hlFocus + 1; i < highlights.Count; i++) upcoming.Add(highlights[i].Item);
-                for (int i = 0; i < hlFocus; i++) history.Add(highlights[i].Item);
+                for (int i = hlFocus + 1; i < highlights.Count; i++)
+                {
+                    if (highlights[i].Item != null && highlights[i].Item.IsPlayableTrack) upcoming.Add(highlights[i].Item);
+                }
+                for (int i = 0; i < hlFocus; i++)
+                {
+                    if (highlights[i].Item != null && highlights[i].Item.IsPlayableTrack) history.Add(highlights[i].Item);
+                }
             }
             else
             {
-                for (int i = focus + 1; i < items.Count; i++) upcoming.Add(items[i]);
-                for (int i = 0; i < focus; i++) history.Add(items[i]);
+                for (int i = focus + 1; i < items.Count; i++)
+                {
+                    if (items[i] != null && items[i].IsPlayableTrack) upcoming.Add(items[i]);
+                }
+                for (int i = 0; i < focus; i++)
+                {
+                    if (items[i] != null && items[i].IsPlayableTrack) history.Add(items[i]);
+                }
             }
             return (upcoming, history);
         }

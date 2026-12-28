@@ -10,7 +10,7 @@ using static YesMusic.I18n;
 
 namespace YesMusic.Ui
 {
-    // Full-screen music video and audio player (ESPlayer plane under a transparent UI) with YesMusic 10-foot player controls:
+    // Full-screen music video and audio player (ESPlayer plane under a transparent UI) with YesMusic TV player controls:
     //  - hidden while playing; OK pauses and shows them, Left/Right seek (focus on the seek bar), any other key shows them;
     //  - title, views + date, a row of actions (channel, subscribe, like / dislike with Return YouTube Dislike
     //    counts), a full-width seek bar with the SponsorBlock segments, and a row of round buttons:
@@ -187,6 +187,7 @@ namespace YesMusic.Ui
         private bool InList => !string.IsNullOrEmpty(item.PlaylistId);
         private bool Loop => loopVideoId == item.Id;
         private DateTime lastSave;
+        private YouTube.WatchSyncSession watchSync;
         private string lastPlayIcon;
 
         private CaptionChoice captions;    // null: off
@@ -203,8 +204,20 @@ namespace YesMusic.Ui
         public PlayerScreen(App app, VideoItem item, long startMs = -1, int maxHeight = 0, List<VideoItem> upcoming = null, List<VideoItem> history = null) : base(app)
         {
             this.item = item;
-            if (upcoming != null) queueItems.AddRange(upcoming);
-            if (history != null) playedHistory.AddRange(history);
+            if (upcoming != null)
+            {
+                foreach (var u in upcoming)
+                {
+                    if (IsPlayableQueueCandidate(u)) queueItems.Add(u);
+                }
+            }
+            if (history != null)
+            {
+                foreach (var h in history)
+                {
+                    if (IsPlayableQueueCandidate(h)) playedHistory.Add(h);
+                }
+            }
             signedIn = YouTube.SignedIn();
             this.maxHeight = maxHeight > 0 ? maxHeight : app.Config.Player.MaxHeight;
             audioTrack = app.Config.Player.AudioLang;
@@ -1393,11 +1406,17 @@ namespace YesMusic.Ui
             }
         }
 
+        private bool IsPlayableQueueCandidate(VideoItem itm)
+        {
+            return itm != null && itm.IsPlayableTrack && itm.Id != item?.Id;
+        }
+
         private void PopulateQueue(List<VideoItem> items)
         {
+            if (items == null) return;
             foreach (var itm in items)
             {
-                if (itm.Id != item.Id && !queueItems.Exists(q => q.Id == itm.Id))
+                if (IsPlayableQueueCandidate(itm) && !queueItems.Exists(q => q.Id == itm.Id))
                 {
                     queueItems.Add(itm);
                 }
@@ -1668,6 +1687,8 @@ namespace YesMusic.Ui
                 return;
             }
             closing = true;
+            watchSync?.Finish(stats.PositionMs, stats.DurationMs, stats.Eos != 0);
+            watchSync = null;
             visualizerTick?.Stop();
             visualizerTick = null;
             audioEnvelope?.Dispose();
@@ -1704,6 +1725,8 @@ namespace YesMusic.Ui
         // Quality / audio track change: same video, new player at the current position.
         private void Restart()
         {
+            watchSync?.Finish(stats.PositionMs, stats.DurationMs, false);
+            watchSync = null;
             SavePosition();
             long pos = stats.PositionMs;
             Release(player);
@@ -1737,8 +1760,10 @@ namespace YesMusic.Ui
                 {
                     playbackStarted = true;
                     LocalStore.SaveHistoryItem(item);
+                    watchSync = new YouTube.WatchSyncSession(item);
                     chromeUntil = videoMode ? now.AddSeconds(App.Config.Player.OsdTimeoutSeconds) : DateTime.MaxValue;
                 }
+                watchSync?.OnTick(stats.PositionMs, stats.DurationMs, stats.State == 3);
                 if (stats.State == 3 && (now - lastSave).TotalSeconds > 10)
                 {
                     lastSave = now;

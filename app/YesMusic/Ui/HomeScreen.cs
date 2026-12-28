@@ -9,7 +9,7 @@ using static YesMusic.I18n;
 
 namespace YesMusic.Ui
 {
-    // YesMusic native 10-foot TV experience:
+    // YesMusic native TV experience:
     // Top bar: Horizontal TopNav (Logo, Tabs: Home, Explore, Charts, Playlists, Library, Search, Clock, Profile, Settings)
     // Left column: Vertical category pills ("Quick Picks", "Feel Good", "Romance", "Relax", "Energize", "Party", "Workout", "Focus")
     // Center / Right content: Shelves / FeedGrid with 3px glowing remote focus borders
@@ -83,7 +83,7 @@ namespace YesMusic.Ui
             embedHost.Hide();
             Root.Add(embedHost);
 
-            // Reusable 10-foot Top Navigation Bar (Mockup 6)
+            // Reusable Top Navigation Bar
             topNav = new TopNav(0);
             topNav.TabSelected += idx => App.NavigateTab(idx);
             topNav.ProfileClicked += () => App.OpenAccount();
@@ -154,6 +154,8 @@ namespace YesMusic.Ui
         public void InvalidateRows()
         {
             dirty = true;
+            homeBasePage = null;
+            YouTube.InvalidateHomeCache();
         }
 
         public void ReplaceEmbedded(Screen old, Screen replacement)
@@ -641,13 +643,17 @@ namespace YesMusic.Ui
                 {
                     sl.Show(async c =>
                     {
+                        if (!string.IsNullOrEmpty(c))
+                        {
+                            return await YouTube.BrowseHomeRichAsync(c);
+                        }
                         if (homeBasePage != null && homeBasePage.Shelves.Count > 0)
                             return homeBasePage;
                         var fresh = await YouTube.BrowseHomeRichAsync();
                         if (fresh != null && fresh.Shelves.Count > 0)
                             homeBasePage = fresh;
                         return homeBasePage ?? new FeedPage();
-                    }, "music-home");
+                    }, YouTube.SignedIn() ? "music-home-auth" : "music-home");
                 }
                 else
                 {

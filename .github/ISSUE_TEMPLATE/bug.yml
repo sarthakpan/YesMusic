@@ -1,0 +1,49 @@
+# Opens from QR codes scanned in Settings -> About -> Report a problem (or crash screen),
+# with fields pre-filled via query parameters matching app/YesMusic/BugReport.cs.
+name: Bug report
+description: Report a bug or playback issue on your Samsung TV
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tip: On your TV, open **Settings → About → Diagnostics & Report** (or scan the crash QR code) to pre-fill your YesMusic version, TV model, and recent log automatically.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: YesMusic version
+      placeholder: "1.0.4"
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: TV details
+      description: Model and Tizen OS version.
+      placeholder: |
+        Model: QA55QN85BAKLXL
+        Tizen: 6.5
+    validations:
+      required: true
+  - type: input
+    id: install
+    attributes:
+      label: How did you install it?
+      placeholder: Apps2Samsung / TizenBrew / SDB
+  - type: textarea
+    id: log
+    attributes:
+      label: Error / end of the log
+      render: text
+  - type: input
+    id: fulllog
+    attributes:
+      label: Full log link
+      description: Optional link if you attached logs manually.

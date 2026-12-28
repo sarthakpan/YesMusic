@@ -367,9 +367,17 @@ namespace YesMusic
                 Push(new ChannelScreen(this, item.Id, item.Title, item.Thumbnail, -1));
                 return;
             }
-            if (item.IsList)
+            if (item.IsList || item.Kind == "podcast")
             {
                 Push(new PlaylistScreen(this, item));
+                return;
+            }
+            if (!item.HasValidVideoId)
+            {
+                if (!string.IsNullOrEmpty(item.PlaylistId))
+                {
+                    Push(new PlaylistScreen(this, item));
+                }
                 return;
             }
             PlayQueue(item, upcoming, history);

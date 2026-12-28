@@ -1,6 +1,6 @@
 # YesMusic
 
-**YesMusic** is a native **YouTube Music** TV client built specifically for Samsung Smart TVs running **Tizen OS** (Tizen 6.0+ / API 6+ / .NET Tizen 8.0), crafted for 10-foot living-room viewing on large 4K displays.
+**YesMusic** is a native **YouTube Music** TV client built specifically for Samsung Smart TVs running **Tizen OS** (Tizen 6.0+ / API 6+ / .NET Tizen 8.0), crafted for living-room viewing on large 4K displays. Based on **[OmegaTube](https://github.com/IIyn/omegatube)** by **[IIyn](https://github.com/IIyn)** (GPL-3.0).
 
 ---
 
@@ -8,7 +8,7 @@
 
 - **Real-Time 60 FPS GPU Wave Visualizer**: Custom DALi GLSL polar wave shader (`WaveVisualizerView`) driven by live AAC-LC spectral & `global_gain` envelopes parsed directly from streaming fMP4 audio segments—compact ripples during soft passages and wide multi-contour neon surges on bass drops, layered over an animated drifting space starfield.
 - **Personalized YouTube Music Home**: When signed in, Home dynamically loads your personalized Google account shelves (*Recently played*, *Listen again*, *Mood & genre mixes*, *Artist mixes*, *Forgotten favorites*, *Top charts*), plus live Mood filter chips.
-- **10-Foot TV Interface & Vector Sharpness**: Vector SVG icons, crisp upscaled album artwork, centered focus scaling with non-overflowing cyan focus borders, persistent top profile avatar, and a bottom-right Mini Player Dock for continuous playback while browsing.
+- **TV-First Interface & Vector Sharpness**: Vector SVG icons, crisp upscaled album artwork, centered focus scaling with non-overflowing cyan focus borders, persistent top profile avatar, and a bottom-right Mini Player Dock for continuous playback while browsing.
 - **Audio-First with Instant Video Toggle**: Play tracks in audio visualizer mode with a synchronized **Playing Next** queue, or switch seamlessly into full-screen Music Video mode, adjustable playback speed, lyrics, captions, SponsorBlock auto-skip, and Shuffle/Repeat modes.
 - **Unified Account & Settings Hub**: Single streamlined view combining Google TV QR device sign-in, account switching/sign-out, playback tuning, theme styles (*Midnight Glass*, *OLED True Black*, *Studio Light*), language, and music region controls.
 
@@ -171,13 +171,13 @@ YesMusic/
 │   │   ├── HomeScreen.cs            # Home, Explore, Charts, Playlists, Library tab host + dynamic Mood chips + embedded screen host
 │   │   ├── TopNav.cs                # Persistent top bar with YesMusic SVG branding, tabs, live Google avatar photo, Settings button & clock
 │   │   ├── SettingsScreen.cs        # Unified Account (QR sign-in, profile card, cache reset) & Settings (Playback, Appearance, About)
-│   │   ├── SearchScreen.cs          # 10-foot QWERTY + digits keyboard, live suggestions, genre pills, horizontal FeedRow results
+│   │   ├── SearchScreen.cs          # On-screen QWERTY + digits keyboard, live suggestions, genre pills, horizontal FeedRow results
 │   │   ├── PlaylistScreen.cs        # Album / Playlist / Mix tracklist view with Play All / Shuffle
 │   │   ├── ChannelScreen.cs         # Artist / Channel header + subscribe toggle + FeedGrid
 │   │   ├── ExploreScreen.cs         # Dedicated Explore shelves view
 │   │   ├── ChartsScreen.cs          # Dedicated Charts shelves view
 │   │   ├── MiniPlayerDock.cs        # Persistent floating Now Playing card + transport controls
-│   │   ├── ShelfList.cs / FeedRow.cs / FeedGrid.cs / Card.cs  # Virtualized lazy-built 10-foot shelf & grid scroll containers
+│   │   ├── ShelfList.cs / FeedRow.cs / FeedGrid.cs / Card.cs  # Virtualized lazy-built TV shelf & grid scroll containers
 │   │   ├── UiGuard.cs / UiWork.cs   # Main-thread dispatch (Run, Post, Fire, Tick) & idle-budget lazy card hydration scheduler
 │   │   └── Splash.cs / Widgets.cs / Theme.cs / ConfirmDialog.cs / ListPanel.cs / ReportScreen.cs / SafeErrorScreen.cs
 │   ├── Util/
@@ -263,7 +263,7 @@ Follow these conventions used across the codebase so additions match TV renderin
 2. Register the tab label in `TopNav.Tabs` (`TopNav.cs`) if it belongs in the top bar, and wire navigation inside `App.NavigateTab(int index)` (`YesMusic.cs`).
 3. Include a `TopNav` header and `MiniPlayerDock` footer if the screen sits in the main navigation flow, calling `topNav?.RefreshAccount()` and `SyncMiniPlayer()` in `OnShow()`.
 
-### 10-Foot UI & Tizen NUI Rules
+### TV UI & Tizen NUI Rules
 - **No Overflowing Focus Borders**: Always set `PivotPoint = PivotPoint.Center` and `PositionUsesPivotPoint = false` on scalable horizontal rows, tabs, keys, or cards, and leave >= `14px`–`24px` padding inside any `ClippingModeType.ClipChildren` viewport so `Widgets.CreateFocusBorder` (`width + 6, height + 6`) and `Scale` never clip or collide with neighbors.
 - **Thread-Safe Actor Updates**: Never mutate NUI `View` / `TextLabel` / `ImageView` properties from `Task.Run` or background callbacks; wrap UI updates in `UiGuard.Post("Where", () => { ... })`.
 - **Crisp Vector Assets & Artwork**:
@@ -280,6 +280,17 @@ Follow these conventions used across the codebase so additions match TV renderin
 
 ---
 
+## Credits & Upstream Attribution
+
+**YesMusic** is based on **[OmegaTube](https://github.com/IIyn/omegatube)** by **[IIyn](https://github.com/IIyn)** (licensed under GNU GPL-3.0), forked from native core & shell revision [`v1.4.1`](https://github.com/IIyn/omegatube/tree/d2ff2839a9de8edab197f3bc1748af64b68f886e) (`d2ff2839a9de8edab197f3bc1748af64b68f886e`).
+
+- **Reused from OmegaTube**: C++ native core (`core/` -> `libyescore.so`, including Tizen ESPlayer pipeline, InnerTube/OAuth device sign-in, mbedTLS/QuickJS/EJS solver, SponsorBlock & Return YouTube Dislike bindings) and core C# infrastructure (`BugReport.cs`, `I18n.cs`, `Util/Json.cs`, `Util/Qr.cs`, `Ui/FeedGrid.cs`, `Ui/ReportScreen.cs`, `Data/SponsorBlock.cs`, `Data/LocalStore.cs`, and `Data/YouTube.cs` foundation).
+- **YesMusic changes**: Redesigned music-focused TV UI (`HomeScreen`, `SearchScreen`, `ExploreScreen`, `ChartsScreen`, `PlaylistScreen`, `ChannelScreen`, `MiniPlayerDock`, `TopNav`, unified `SettingsScreen`), 60 FPS GPU AAC spectral wave visualizer (`WaveVisualizerView`, `AudioEnvelope`), personalized YouTube Music shelves & mood chips, synced YouTube + YouTube Music history (`WatchSyncSession`), SVG vector icon pipeline, and YesMusic's own `remote-config.json`, update checks, and GitHub issue bug reporting (`sarthakpan/YesMusic`).
+
+Full dependency and asset attributions are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
+
 ## License
 
-Licensed under **GPL-3.0**. YesMusic is an independent open-source project and is not affiliated with Google LLC or YouTube.
+Licensed under **GPL-3.0** (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). YesMusic is an independent open-source project and is not affiliated with Google LLC or YouTube.

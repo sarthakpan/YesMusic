@@ -5,7 +5,7 @@ using Tizen.NUI.BaseComponents;
 
 namespace YesMusic.Ui
 {
-    // Explore Screen: 10-foot TV experience dynamically displaying YouTube Music's
+    // Explore Screen: TV view dynamically displaying YouTube Music's
     // Explore shelves (New releases, episodes & podcasts, trending) via ShelfList.
     public class ExploreScreen : Screen
     {

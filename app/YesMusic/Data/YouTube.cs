@@ -15,6 +15,26 @@ namespace YesMusic.Data
         public string PlaylistId = "";
         public string Kind = "video";
         public bool IsList => Kind == "playlist" || Kind == "album" || Kind == "mix";
+
+        public bool HasValidVideoId
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(Id) || Id.Length != 11) return false;
+                for (int i = 0; i < Id.Length; i++)
+                {
+                    char c = Id[i];
+                    bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+                    if (!ok) return false;
+                }
+                return true;
+            }
+        }
+
+        public bool IsPlayableTrack =>
+            !IsList &&
+            (string.IsNullOrEmpty(Kind) || Kind == "video" || Kind == "song") &&
+            HasValidVideoId;
     }
 
     public class SkipSegment
@@ -147,11 +167,22 @@ namespace YesMusic.Data
         private static AccountInfo _cachedAccount;
         private static string _cachedAccessToken;
         private static DateTime _tokenExpiresAt = DateTime.MinValue;
+        private static FeedPage _cachedSignedInHome;
+        private static DateTime _cachedSignedInHomeAt = DateTime.MinValue;
         public static event Action OnAccountChanged;
 
         public static AccountInfo GetCachedAccount()
         {
             lock (_accountLock) return _cachedAccount;
+        }
+
+        public static void InvalidateHomeCache()
+        {
+            lock (_accountLock)
+            {
+                _cachedSignedInHome = null;
+                _cachedSignedInHomeAt = DateTime.MinValue;
+            }
         }
 
         public static void ClearAuthCache()
@@ -161,6 +192,8 @@ namespace YesMusic.Data
                 _cachedAccount = null;
                 _cachedAccessToken = null;
                 _tokenExpiresAt = DateTime.MinValue;
+                _cachedSignedInHome = null;
+                _cachedSignedInHomeAt = DateTime.MinValue;
             }
             OnAccountChanged?.Invoke();
         }
@@ -470,15 +503,17 @@ namespace YesMusic.Data
                     FeedPage nativeHist = await Task.Run(() => ToPage(Call(NativeCore.YtBrowse("FEhistory", ""))));
                     if (nativeHist != null)
                     {
-                        if (nativeHist.Items.Count > 0 && seenTitles.Add("Watch History"))
+                        var cloudItems = FilterPlayableTracks(nativeHist.Items);
+                        if (cloudItems.Count > 0 && seenTitles.Add("YouTube Watch History"))
                         {
-                            histPage.Shelves.Add(new Shelf { Title = "Watch History", Items = nativeHist.Items });
+                            histPage.Shelves.Add(new Shelf { Title = "YouTube Watch History", Items = cloudItems });
                         }
                         foreach (var s in nativeHist.Shelves)
                         {
-                            if (s.Items.Count > 0 && seenTitles.Add(s.Title))
+                            var items = FilterPlayableTracks(s.Items);
+                            if (items.Count > 0 && seenTitles.Add(s.Title))
                             {
-                                histPage.Shelves.Add(s);
+                                histPage.Shelves.Add(new Shelf { Title = s.Title, Items = items });
                             }
                         }
                     }
@@ -504,6 +539,21 @@ namespace YesMusic.Data
             }
 
             return histPage;
+        }
+
+        private static List<VideoItem> FilterPlayableTracks(List<VideoItem> source)
+        {
+            var result = new List<VideoItem>();
+            if (source == null) return result;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var it in source)
+            {
+                if (it != null && it.IsPlayableTrack && seen.Add(it.Id))
+                {
+                    result.Add(it);
+                }
+            }
+            return result;
         }
 
         private static async Task<FeedPage> BrowseTvMusicHomeAsync(string continuation = "")
@@ -658,20 +708,31 @@ namespace YesMusic.Data
 
             string contentType = Json.Str(tile, "contentType");
             string tileStyle = Json.Str(tile, "style");
+            bool isAlbumTile = !string.IsNullOrEmpty(plId) &&
+                               (plId.StartsWith("MPRE") || plId.StartsWith("OLAK") || plId.StartsWith("VLMPRE") || plId.StartsWith("VLOLAK"));
+            bool isNamedMix = !string.IsNullOrEmpty(plId) && plId.StartsWith("RD") &&
+                              plId != ("RD" + vid) && plId != ("RDAMVM" + vid);
             bool isPlaylistTile = contentType == "TILE_CONTENT_TYPE_PLAYLIST" || string.IsNullOrEmpty(vid) ||
-                                  (!string.IsNullOrEmpty(plId) && (plId.StartsWith("PL") || plId.StartsWith("VL") || plId.StartsWith("MPRE") || plId.StartsWith("OLAK") || plId.StartsWith("RDCLAK")));
-            bool isMixTile = !string.IsNullOrEmpty(plId) && plId.StartsWith("RD") && !plId.StartsWith("RDCLAK");
+                                  isAlbumTile || isNamedMix ||
+                                  (!string.IsNullOrEmpty(plId) && (plId.StartsWith("PL") || plId.StartsWith("VL")));
 
             string kind = "video";
-            if (isPlaylistTile && !isMixTile)
+            if (isAlbumTile)
             {
-                kind = (!string.IsNullOrEmpty(plId) && (plId.StartsWith("MPRE") || plId.StartsWith("OLAK"))) ? "album" : "playlist";
+                kind = "album";
             }
-            else if (isMixTile && string.IsNullOrEmpty(vid))
+            else if (isNamedMix && !plId.StartsWith("RDCLAK"))
+            {
+                kind = "mix";
+            }
+            else if (isPlaylistTile)
             {
                 kind = "playlist";
             }
-            if (isMixTile && string.IsNullOrEmpty(duration)) duration = "MIX";
+            if (!string.IsNullOrEmpty(plId) && plId.StartsWith("RD") && !plId.StartsWith("RDCLAK") && string.IsNullOrEmpty(duration))
+            {
+                duration = "MIX";
+            }
 
             return new VideoItem
             {
@@ -732,6 +793,12 @@ namespace YesMusic.Data
                         string title = TvRunsText(Json.Obj(Json.Obj(headerRenderer, "shelfHeaderRenderer"), "title"));
                         if (string.IsNullOrEmpty(title)) title = TvRunsText(Json.Obj(headerRenderer, "title"));
                         if (string.IsNullOrEmpty(title)) title = FindNestedString(headerRenderer, "text");
+                        title = (title ?? "").Trim();
+                        if (string.Equals(title, "Similar to", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string sub = TvRunsText(Json.Obj(Json.Obj(headerRenderer, "shelfHeaderRenderer"), "subtitle")).Trim();
+                            title = !string.IsNullOrEmpty(sub) ? $"Similar to {sub}" : "More Like What You Play";
+                        }
 
                         var items = new List<VideoItem>();
                         var seen = new HashSet<string>();
@@ -763,6 +830,23 @@ namespace YesMusic.Data
             return page;
         }
 
+        private static int SignedInHomeShelfPriority(string title)
+        {
+            if (string.IsNullOrEmpty(title)) return 90;
+            string t = title.ToLowerInvariant();
+            if (t.Contains("recently played")) return 0;
+            if (t.Contains("listen again")) return 1;
+            if (t.Contains("mixed for you")) return 2;
+            if (t.Contains("new release")) return 3;
+            if (t.Contains("artist mixes")) return 4;
+            if (t.Contains("mood and genre")) return 5;
+            if (t.Contains("from your library")) return 6;
+            if (t.Contains("forgotten favorites")) return 7;
+            if (t.Contains("recommended albums")) return 8;
+            if (t.Contains("recommended playlists")) return 9;
+            return 20;
+        }
+
         public static async Task<FeedPage> BrowseHomeRichAsync(string continuation = "")
         {
             var homePage = new FeedPage { Title = "Home" };
@@ -778,48 +862,72 @@ namespace YesMusic.Data
                     {
                         foreach (var s in tvNext.Shelves)
                         {
-                            if (s.Items.Count > 0 && seenTitles.Add(s.Title)) homePage.Shelves.Add(s);
+                            if (s.Items.Count > 0 && seenTitles.Add(s.Title + "|" + (s.Items[0].Id ?? "")))
+                            {
+                                homePage.Shelves.Add(s);
+                            }
                         }
                         if (!string.IsNullOrEmpty(tvNext.Continuation)) homePage.Continuation = "tv:" + tvNext.Continuation;
                     }
                     return homePage;
                 }
 
-                // Signed-in user: load real personalized Music shelves (Recently played, Listen again, Recap, Mood & genre mixes)
+                // Signed-in user: load personalized TV Music shelves across initial pages so
+                // Mixed for you (New Release Mix, Supermix), New releases, Artist mixes, and Library all appear on Home
                 if (string.IsNullOrEmpty(continuation) && SignedIn())
                 {
+                    lock (_accountLock)
+                    {
+                        if (_cachedSignedInHome != null && _cachedSignedInHome.Shelves.Count > 0 &&
+                            (DateTime.UtcNow - _cachedSignedInHomeAt) < TimeSpan.FromMinutes(10))
+                        {
+                            return _cachedSignedInHome;
+                        }
+                    }
+
                     var tvTask = BrowseTvMusicHomeAsync();
                     var chipsTask = BrowseMusicAsync("FEmusic_home");
                     await Task.WhenAll(tvTask, chipsTask);
 
-                    var tvPage = tvTask.Result;
                     var pubPage = chipsTask.Result;
                     if (pubPage != null) homePage.Chips.AddRange(pubPage.Chips);
 
-                    if (tvPage != null && tvPage.Shelves.Count > 0)
+                    var collected = new List<Shelf>();
+                    var seenShelfKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var curPage = tvTask.Result;
+                    string lastCont = "";
+
+                    for (int pageNum = 0; pageNum < 5 && curPage != null; pageNum++)
                     {
-                        foreach (var s in tvPage.Shelves)
+                        foreach (var s in curPage.Shelves)
                         {
-                            if (s.Items.Count > 0 && seenTitles.Add(s.Title)) homePage.Shelves.Add(s);
-                        }
-                        if (!string.IsNullOrEmpty(tvPage.Continuation) && homePage.Shelves.Count < 6)
-                        {
-                            var tvPage2 = await BrowseTvMusicHomeAsync(tvPage.Continuation);
-                            if (tvPage2 != null)
+                            if (s.Items.Count == 0) continue;
+                            bool genericTitle = string.Equals(s.Title, "For You", StringComparison.OrdinalIgnoreCase) ||
+                                                s.Title.StartsWith("More Like", StringComparison.OrdinalIgnoreCase) ||
+                                                s.Title.StartsWith("Similar to", StringComparison.OrdinalIgnoreCase);
+                            string key = genericTitle ? (s.Title + "|" + (s.Items[0].Id ?? "")) : s.Title;
+                            if (seenShelfKeys.Add(key))
                             {
-                                foreach (var s in tvPage2.Shelves)
-                                {
-                                    if (s.Items.Count > 0 && seenTitles.Add(s.Title)) homePage.Shelves.Add(s);
-                                }
-                                if (!string.IsNullOrEmpty(tvPage2.Continuation))
-                                {
-                                    homePage.Continuation = "tv:" + tvPage2.Continuation;
-                                }
+                                collected.Add(s);
                             }
                         }
-                        else if (!string.IsNullOrEmpty(tvPage.Continuation))
+                        lastCont = curPage.Continuation ?? "";
+                        if (string.IsNullOrEmpty(lastCont) || pageNum >= 4) break;
+                        curPage = await BrowseTvMusicHomeAsync(lastCont);
+                    }
+
+                    if (collected.Count > 0)
+                    {
+                        collected.Sort((a, b) => SignedInHomeShelfPriority(a.Title).CompareTo(SignedInHomeShelfPriority(b.Title)));
+                        homePage.Shelves.AddRange(collected);
+                        if (!string.IsNullOrEmpty(lastCont))
                         {
-                            homePage.Continuation = "tv:" + tvPage.Continuation;
+                            homePage.Continuation = "tv:" + lastCont;
+                        }
+                        lock (_accountLock)
+                        {
+                            _cachedSignedInHome = homePage;
+                            _cachedSignedInHomeAt = DateTime.UtcNow;
                         }
                         return homePage;
                     }
@@ -1494,6 +1602,11 @@ namespace YesMusic.Data
             if (string.IsNullOrEmpty(vid) && string.IsNullOrEmpty(plId)) return null;
 
             string browsePageType = Json.Str(Json.Obj(Json.Obj(Json.Obj(nav, "browseEndpoint"), "browseEndpointContextSupportedConfigs"), "browseEndpointContextMusicConfig"), "pageType");
+            string videoType = Json.Str(Json.Obj(Json.Obj(Json.Obj(nav, "watchEndpoint"), "watchEndpointMusicSupportedConfigs"), "watchEndpointMusicConfig"), "musicVideoType");
+            if (string.IsNullOrEmpty(videoType))
+            {
+                videoType = Json.Str(Json.Obj(Json.Obj(Json.Obj(playNav, "watchEndpoint"), "watchEndpointMusicSupportedConfigs"), "watchEndpointMusicConfig"), "musicVideoType");
+            }
 
             string thumb = "";
             object thumbRenderer = Json.Obj(r, "thumbnailRenderer") ?? Json.Obj(r, "thumbnail");
@@ -1502,20 +1615,65 @@ namespace YesMusic.Data
             if (thumbs != null && thumbs.Count > 0) thumb = Json.Str(thumbs[thumbs.Count - 1], "url");
             thumb = UpgradeThumb(thumb, vid);
 
-            bool isChannel = string.IsNullOrEmpty(vid) && !string.IsNullOrEmpty(plId) &&
-                             (plId.StartsWith("UC") || browsePageType == "MUSIC_PAGE_TYPE_ARTIST" || browsePageType == "MUSIC_PAGE_TYPE_USER_CHANNEL");
+            bool hasChannelPrefix = artist.StartsWith("Artist \u2022", StringComparison.OrdinalIgnoreCase) ||
+                                    artist.StartsWith("Artist •", StringComparison.OrdinalIgnoreCase) ||
+                                    artist.StartsWith("Profile \u2022", StringComparison.OrdinalIgnoreCase) ||
+                                    artist.StartsWith("Profile •", StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(artist, "Artist", StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(artist, "Profile", StringComparison.OrdinalIgnoreCase);
 
-            bool isPlaylist = !isChannel && string.IsNullOrEmpty(vid);
-            if (!isChannel && !string.IsNullOrEmpty(plId) && (plId.StartsWith("MPREb_") || plId.StartsWith("PL") || plId.StartsWith("VL") || plId.StartsWith("OLAK") || plId.StartsWith("RDCLAK")))
-            {
-                isPlaylist = true;
-            }
+            bool hasEpisodePrefix = artist.StartsWith("Episode \u2022", StringComparison.OrdinalIgnoreCase) ||
+                                    artist.StartsWith("Episode •", StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(artist, "Episode", StringComparison.OrdinalIgnoreCase);
 
-            string kind = isChannel ? "channel" : isPlaylist ? (plId != null && (plId.StartsWith("MPREb_") || plId.StartsWith("OLAK")) ? "album" : "playlist") : "video";
+            bool hasPodcastPrefix = artist.StartsWith("Podcast \u2022", StringComparison.OrdinalIgnoreCase) ||
+                                    artist.StartsWith("Podcast •", StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(artist, "Podcast", StringComparison.OrdinalIgnoreCase);
+
+            bool hasPlaylistPrefix = artist.StartsWith("Playlist \u2022", StringComparison.OrdinalIgnoreCase) ||
+                                     artist.StartsWith("Playlist •", StringComparison.OrdinalIgnoreCase);
+
+            bool hasAlbumPrefix = artist.StartsWith("Album \u2022", StringComparison.OrdinalIgnoreCase) ||
+                                  artist.StartsWith("Album •", StringComparison.OrdinalIgnoreCase);
+
+            bool isChannel = browsePageType == "MUSIC_PAGE_TYPE_ARTIST" ||
+                             browsePageType == "MUSIC_PAGE_TYPE_USER_CHANNEL" ||
+                             (!string.IsNullOrEmpty(plId) && plId.StartsWith("UC")) ||
+                             hasChannelPrefix;
+
+            bool isEpisode = !isChannel && (browsePageType == "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE" ||
+                                           videoType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE" ||
+                                           Json.Obj(obj, "musicMultiRowListItemRenderer") != null ||
+                                           (!string.IsNullOrEmpty(plId) && plId.StartsWith("MPED")) ||
+                                           hasEpisodePrefix);
+
+            bool isPodcast = !isChannel && !isEpisode && (browsePageType == "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE" ||
+                                                        (!string.IsNullOrEmpty(plId) && plId.StartsWith("MPSP")) ||
+                                                        hasPodcastPrefix);
+
+            bool isAlbum = !isChannel && !isEpisode && !isPodcast && (browsePageType == "MUSIC_PAGE_TYPE_ALBUM" ||
+                                                                    (!string.IsNullOrEmpty(plId) && (plId.StartsWith("MPREb_") || plId.StartsWith("OLAK"))) ||
+                                                                    hasAlbumPrefix);
+
+            bool isPlaylist = !isChannel && !isEpisode && !isPodcast && !isAlbum &&
+                              (browsePageType == "MUSIC_PAGE_TYPE_PLAYLIST" ||
+                               string.IsNullOrEmpty(vid) ||
+                               hasPlaylistPrefix ||
+                               (!string.IsNullOrEmpty(plId) && (plId.StartsWith("PL") || plId.StartsWith("VL") || plId.StartsWith("RDCLAK") || plId.StartsWith("FE"))));
+
+            string kind = isChannel ? "channel"
+                        : isEpisode ? "episode"
+                        : isPodcast ? "podcast"
+                        : isAlbum ? "album"
+                        : isPlaylist ? "playlist"
+                        : "video";
+
+            string resolvedId = (kind == "video") ? (!string.IsNullOrEmpty(vid) ? vid : plId)
+                                                  : (!string.IsNullOrEmpty(plId) ? plId : vid);
 
             var item = new VideoItem
             {
-                Id = !string.IsNullOrEmpty(vid) ? vid : plId,
+                Id = resolvedId,
                 Title = title,
                 Channel = artist,
                 Duration = duration,
@@ -1984,6 +2142,29 @@ namespace YesMusic.Data
             {
                 try
                 {
+                    var tvHome = await BrowseHomeRichAsync();
+                    if (tvHome != null)
+                    {
+                        foreach (var s in tvHome.Shelves)
+                        {
+                            string tLower = (s.Title ?? "").ToLowerInvariant();
+                            if (tLower.Contains("mixed for you") || tLower.Contains("artist mixes") ||
+                                tLower.Contains("mood and genre") || tLower.Contains("from your library") ||
+                                tLower.Contains("new release") || tLower.Contains("recommended playlists"))
+                            {
+                                var listItems = s.Items.FindAll(x => x.IsList);
+                                if (listItems.Count > 0 && seenTitles.Add(s.Title))
+                                {
+                                    page.Shelves.Add(new Shelf { Title = s.Title, Items = listItems });
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+
+                try
+                {
                     var plPage = await BrowseMusicAsync("FEmusic_liked_playlists");
                     if (plPage != null)
                     {
@@ -2047,7 +2228,7 @@ namespace YesMusic.Data
             var libPage = new FeedPage { Title = "Library" };
             var seenTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // 1. Recently Played local history
+            // 1. Recently Played local history + synced YouTube Watch History (across mobile, browser, and TV)
             try
             {
                 var localItems = LocalStore.LoadHistory();
@@ -2059,6 +2240,29 @@ namespace YesMusic.Data
             catch (Exception ex)
             {
                 Tizen.Log.Error("YesMusic", "BrowseLibraryAsync history: " + ex.Message);
+            }
+
+            if (SignedIn())
+            {
+                try
+                {
+                    var cloudHist = await BrowseHistoryAsync();
+                    if (cloudHist != null)
+                    {
+                        foreach (var s in cloudHist.Shelves)
+                        {
+                            if (!string.Equals(s.Title, "Recently Played", StringComparison.OrdinalIgnoreCase) &&
+                                s.Items.Count > 0 && seenTitles.Add(s.Title))
+                            {
+                                libPage.Shelves.Add(s);
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Tizen.Log.Error("YesMusic", "BrowseLibraryAsync cloud history: " + ex.Message);
+                }
             }
 
             var userPlaylists = new List<VideoItem>();
@@ -2232,11 +2436,52 @@ namespace YesMusic.Data
             return list;
         }
 
+        private static void CollectTvPlaylistPanelItems(object node, List<VideoItem> outItems, HashSet<string> seenIds, string fallbackPlaylistId)
+        {
+            if (node == null) return;
+            if (node is Dictionary<string, object> d)
+            {
+                if (d.TryGetValue("playlistPanelVideoRenderer", out object vr) && vr != null)
+                {
+                    string vId = Json.Str(vr, "videoId");
+                    if (!string.IsNullOrEmpty(vId) && seenIds.Add(vId))
+                    {
+                        string vTitle = TvRunsText(Json.Obj(vr, "title"));
+                        if (string.IsNullOrEmpty(vTitle)) vTitle = "Song";
+                        string vArtist = TvRunsText(Json.Obj(vr, "shortBylineText"));
+                        if (string.IsNullOrEmpty(vArtist)) vArtist = TvRunsText(Json.Obj(vr, "longBylineText"));
+                        string vDur = TvRunsText(Json.Obj(vr, "lengthText"));
+                        string vThumb = "";
+                        var thumbs = Json.Arr(Json.Obj(vr, "thumbnail"), "thumbnails");
+                        if (thumbs != null && thumbs.Count > 0) vThumb = Json.Str(thumbs[thumbs.Count - 1], "url");
+                        var item = new VideoItem
+                        {
+                            Id = vId,
+                            PlaylistId = fallbackPlaylistId ?? "",
+                            Title = vTitle,
+                            Channel = vArtist,
+                            Duration = vDur,
+                            Thumbnail = UpgradeThumb(vThumb, vId),
+                            Kind = "video"
+                        };
+                        if (item.IsPlayableTrack) outItems.Add(item);
+                    }
+                    return;
+                }
+                foreach (var kv in d) CollectTvPlaylistPanelItems(kv.Value, outItems, seenIds, fallbackPlaylistId);
+            }
+            else if (node is System.Collections.IList arr)
+            {
+                foreach (object el in arr) CollectTvPlaylistPanelItems(el, outItems, seenIds, fallbackPlaylistId);
+            }
+        }
+
         public static async Task<(List<VideoItem> Queue, string LyricsBrowseId)> NextMusicAsync(string videoId, string playlistId = null)
         {
             var queue = new List<VideoItem>();
             string lyricsBrowseId = null;
-            if (string.IsNullOrEmpty(videoId)) return (queue, null);
+            string cleanPlaylistId = (!string.IsNullOrEmpty(playlistId) && playlistId.StartsWith("VL")) ? playlistId.Substring(2) : playlistId;
+            if (string.IsNullOrEmpty(videoId) && string.IsNullOrEmpty(cleanPlaylistId)) return (queue, null);
 
             try
             {
@@ -2253,17 +2498,13 @@ namespace YesMusic.Data
                             ["gl"] = Region ?? "IN",
                             ["visitorData"] = visitor
                         }
-                    },
-                    ["videoId"] = videoId
+                    }
                 };
-                if (!string.IsNullOrEmpty(playlistId))
+                if (!string.IsNullOrEmpty(videoId))
                 {
-                    req["playlistId"] = playlistId;
+                    req["videoId"] = videoId;
                 }
-                else
-                {
-                    req["playlistId"] = "RDAMVM" + videoId;
-                }
+                req["playlistId"] = !string.IsNullOrEmpty(cleanPlaylistId) ? cleanPlaylistId : ("RDAMVM" + videoId);
 
                 string body = Json.Write(req);
                 using (var content = new StringContent(body, Encoding.UTF8, "application/json"))
@@ -2302,8 +2543,11 @@ namespace YesMusic.Data
                                         {
                                             object vr = Json.Obj(pItem, "playlistPanelVideoRenderer");
                                             if (vr == null) continue;
+                                            if (Json.Obj(vr, "unplayableText") != null) continue;
                                             string vId = Json.Str(vr, "videoId");
                                             if (string.IsNullOrEmpty(vId)) continue;
+                                            string vType = Json.Str(Json.Obj(Json.Obj(Json.Obj(Json.Obj(vr, "navigationEndpoint"), "watchEndpoint"), "watchEndpointMusicSupportedConfigs"), "watchEndpointMusicConfig"), "musicVideoType");
+                                            if (vType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE") continue;
                                             var tRuns = Json.Arr(Json.Obj(vr, "title"), "runs");
                                             string vTitle = (tRuns != null && tRuns.Count > 0) ? Json.Str(tRuns[0], "text") : "Song";
                                             var aRuns = Json.Arr(Json.Obj(vr, "shortBylineText"), "runs");
@@ -2315,7 +2559,7 @@ namespace YesMusic.Data
                                             if (thumbs != null && thumbs.Count > 0) vThumb = Json.Str(thumbs[thumbs.Count - 1], "url");
                                             if (string.IsNullOrEmpty(vThumb)) vThumb = "https://i.ytimg.com/vi/" + vId + "/hqdefault.jpg";
 
-                                            queue.Add(new VideoItem
+                                            var qEntry = new VideoItem
                                             {
                                                 Id = vId,
                                                 Title = vTitle,
@@ -2323,7 +2567,8 @@ namespace YesMusic.Data
                                                 Duration = vDur,
                                                 Thumbnail = vThumb,
                                                 Kind = "video"
-                                            });
+                                            };
+                                            if (qEntry.IsPlayableTrack) queue.Add(qEntry);
                                         }
                                     }
                                 }
@@ -2340,6 +2585,49 @@ namespace YesMusic.Data
             catch (Exception ex)
             {
                 Tizen.Log.Error("YesMusic", "NextMusicAsync: " + ex.Message);
+            }
+
+            // Fallback for signed-in personal mixes (RDEM / RDGMEM / RDTMAK) via TVHTML5 /next
+            if (queue.Count == 0 && !string.IsNullOrEmpty(cleanPlaylistId) && SignedIn())
+            {
+                try
+                {
+                    string tok = await GetAccessTokenAsync();
+                    if (!string.IsNullOrEmpty(tok))
+                    {
+                        var tvReq = new Dictionary<string, object>
+                        {
+                            ["context"] = new Dictionary<string, object>
+                            {
+                                ["client"] = new Dictionary<string, object>
+                                {
+                                    ["clientName"] = "TVHTML5",
+                                    ["clientVersion"] = "7.20260707.12.00",
+                                    ["hl"] = Language ?? "en",
+                                    ["gl"] = Region ?? "IN"
+                                }
+                            },
+                            ["playlistId"] = cleanPlaylistId
+                        };
+                        if (!string.IsNullOrEmpty(videoId)) tvReq["videoId"] = videoId;
+
+                        var tvMsg = new HttpRequestMessage(HttpMethod.Post, "https://www.youtube.com/youtubei/v1/next?prettyPrint=false");
+                        tvMsg.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/4.0 TV Safari/537.36");
+                        tvMsg.Headers.TryAddWithoutValidation("Origin", "https://www.youtube.com");
+                        tvMsg.Headers.TryAddWithoutValidation("Authorization", "Bearer " + tok);
+                        tvMsg.Content = new StringContent(Json.Write(tvReq), Encoding.UTF8, "application/json");
+                        var tvRes = await HttpClient.SendAsync(tvMsg);
+                        if (tvRes.IsSuccessStatusCode)
+                        {
+                            string tvRaw = await tvRes.Content.ReadAsStringAsync();
+                            CollectTvPlaylistPanelItems(Json.Parse(tvRaw), queue, new HashSet<string>(), cleanPlaylistId);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Tizen.Log.Error("YesMusic", "NextMusicAsync TV fallback: " + ex.Message);
+                }
             }
             return (queue, lyricsBrowseId);
         }
@@ -2685,6 +2973,451 @@ namespace YesMusic.Data
         private static VideoQuality ToQuality(object o)
         {
             return new VideoQuality { Width = (int)Json.Num(o, "width"), Height = (int)Json.Num(o, "height"), Fps = (int)Json.Num(o, "fps"), Codec = Json.Str(o, "codec") };
+        }
+
+        /// <summary>
+        /// Ensures played tracks sync reliably to YouTube / YouTube Music cloud Watch History
+        /// using an auto-refreshed OAuth Bearer token whenever native playback reporting lags or fails.
+        /// </summary>
+        public sealed class WatchSyncSession
+        {
+            private const string TvClientName = "TVHTML5";
+            private const string TvClientVersion = "7.20260707.12.00";
+            private const string TvUserAgent = "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/4.0 TV Safari/537.36";
+            private const string MusicClientName = "WEB_REMIX";
+            private const string MusicClientVersion = "1.20261213.16.00";
+            private const string MusicUserAgent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+
+            private readonly string _videoId;
+            private readonly string _playlistId;
+            private readonly bool _canSync;
+            private readonly string _cpn;
+            private readonly string _musicCpn;
+            private readonly DateTime _startedUtc;
+            private bool _checkedNative;
+            private bool _nativeConfirmed;
+            private bool _fallbackActive;
+            private bool _fallbackInFlight;
+            private int _finished;
+            private DateTime _lastWatchtimeAt;
+            private double _lastReportedSec;
+            private long _lastPosMs;
+            private long _lastDurMs;
+            private string _pbBaseUrl;
+            private string _wtBaseUrl;
+            private string _musicPbBaseUrl;
+            private string _musicWtBaseUrl;
+
+            public WatchSyncSession(VideoItem item)
+            {
+                _videoId = item?.Id ?? "";
+                _playlistId = item?.PlaylistId ?? "";
+                _canSync = item != null && item.IsPlayableTrack && !string.IsNullOrEmpty(_videoId);
+                _cpn = MakeCpn();
+                _musicCpn = MakeCpn();
+                _startedUtc = DateTime.UtcNow;
+                _lastWatchtimeAt = _startedUtc;
+            }
+
+            public void OnTick(long positionMs, long durationMs, bool isPlaying)
+            {
+                if (System.Threading.Volatile.Read(ref _finished) != 0 || !_canSync || !SignedIn()) return;
+                _lastPosMs = Math.Max(0, positionMs);
+                _lastDurMs = Math.Max(0, durationMs);
+                DateTime now = DateTime.UtcNow;
+
+                if (!_checkedNative && (now - _startedUtc).TotalSeconds >= 5.5)
+                {
+                    _checkedNative = true;
+                    _nativeConfirmed = NativeSyncSucceeded(_videoId);
+                    _fallbackActive = true;
+                    _lastWatchtimeAt = now;
+                    _fallbackInFlight = true;
+                    long p = _lastPosMs, d = _lastDurMs;
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            if (!_nativeConfirmed)
+                            {
+                                await StartFallbackAndPingAsync(p, d, isPlaying, isFinal: false);
+                            }
+                            await SyncMusicStartAsync(p, d, isPlaying, isFinal: false);
+                        }
+                        finally { _fallbackInFlight = false; }
+                    });
+                    return;
+                }
+
+                if (_fallbackActive && !_fallbackInFlight && isPlaying && (now - _lastWatchtimeAt).TotalSeconds >= 15.0)
+                {
+                    _lastWatchtimeAt = now;
+                    double endSec = _lastPosMs / 1000.0;
+                    double startSec = Math.Min(_lastReportedSec, endSec);
+                    double lenSec = _lastDurMs > 0 ? _lastDurMs / 1000.0 : 0;
+                    _lastReportedSec = endSec;
+                    _ = Task.Run(async () =>
+                    {
+                        if (!_nativeConfirmed)
+                        {
+                            await SendWatchtimeAsync(startSec, endSec, lenSec, paused: false, isFinal: false);
+                        }
+                        await SendMusicWatchtimeAsync(startSec, endSec, lenSec, paused: false, isFinal: false);
+                    });
+                }
+            }
+
+            public void Finish(long positionMs, long durationMs, bool eos)
+            {
+                if (System.Threading.Interlocked.Exchange(ref _finished, 1) != 0) return;
+                if (!_canSync || !SignedIn()) return;
+
+                long finalPos = eos && durationMs > 0 ? durationMs : Math.Max(_lastPosMs, positionMs);
+                long finalDur = Math.Max(_lastDurMs, durationMs);
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        double endSec = finalPos / 1000.0;
+                        double lenSec = finalDur > 0 ? finalDur / 1000.0 : 0;
+                        double startSec = Math.Min(_lastReportedSec, endSec);
+
+                        if (!_nativeConfirmed && !NativeSyncSucceeded(_videoId))
+                        {
+                            if (string.IsNullOrEmpty(_pbBaseUrl))
+                                await StartFallbackAndPingAsync(finalPos, finalDur, isPlaying: !eos, isFinal: true);
+                            else
+                                await SendWatchtimeAsync(startSec, endSec, lenSec, paused: true, isFinal: true);
+                        }
+
+                        if (string.IsNullOrEmpty(_musicPbBaseUrl))
+                            await SyncMusicStartAsync(finalPos, finalDur, isPlaying: !eos, isFinal: true);
+                        else
+                            await SendMusicWatchtimeAsync(startSec, endSec, lenSec, paused: true, isFinal: true);
+                    }
+                    catch (Exception ex)
+                    {
+                        Tizen.Log.Error("YesMusic", "WatchSync Finish: " + ex.Message);
+                    }
+                });
+            }
+
+            private static bool NativeSyncSucceeded(string videoId)
+            {
+                try
+                {
+                    string recent = NativeCore.RecentLog(60) ?? "";
+                    bool hasPbOk = recent.Contains("history: playback ping " + videoId + " -> ok");
+                    bool hasWtOk = recent.Contains("watchtime " + videoId + " ") && recent.Contains(" -> ok");
+                    bool hasErr = recent.Contains("no tracking URLs for " + videoId) ||
+                                  recent.Contains("playback ping " + videoId + " -> failed") ||
+                                  (recent.Contains("watchtime " + videoId + " ") && recent.Contains(" -> failed"));
+                    return hasPbOk && hasWtOk && !hasErr;
+                }
+                catch { return false; }
+            }
+
+            private async Task SyncMusicStartAsync(long posMs, long durMs, bool isPlaying, bool isFinal)
+            {
+                string tok = await GetAccessTokenAsync();
+                if (string.IsNullOrEmpty(tok)) return;
+
+                if (string.IsNullOrEmpty(_musicPbBaseUrl))
+                {
+                    var reqObj = new Dictionary<string, object>
+                    {
+                        ["context"] = new Dictionary<string, object>
+                        {
+                            ["client"] = new Dictionary<string, object>
+                            {
+                                ["clientName"] = TvClientName,
+                                ["clientVersion"] = TvClientVersion,
+                                ["hl"] = Language ?? "en",
+                                ["gl"] = Region ?? "IN"
+                            }
+                        },
+                        ["videoId"] = _videoId,
+                        ["contentCheckOk"] = true,
+                        ["racyCheckOk"] = true
+                    };
+                    if (!string.IsNullOrEmpty(_playlistId)) reqObj["playlistId"] = _playlistId;
+
+                    using var msg = new HttpRequestMessage(HttpMethod.Post, "https://music.youtube.com/youtubei/v1/player?prettyPrint=false");
+                    msg.Headers.TryAddWithoutValidation("User-Agent", TvUserAgent);
+                    msg.Headers.TryAddWithoutValidation("Origin", "https://music.youtube.com");
+                    msg.Headers.TryAddWithoutValidation("Authorization", "Bearer " + tok);
+                    msg.Content = new StringContent(Json.Write(reqObj), Encoding.UTF8, "application/json");
+                    var res = await HttpClient.SendAsync(msg);
+                    if (!res.IsSuccessStatusCode) return;
+
+                    object pj = Json.Parse(await res.Content.ReadAsStringAsync());
+                    object pt = Json.Obj(pj, "playbackTracking");
+                    _musicPbBaseUrl = NormalizeMusicStatsUrl(Json.Str(Json.Obj(pt, "videostatsPlaybackUrl"), "baseUrl"));
+                    _musicWtBaseUrl = NormalizeMusicStatsUrl(Json.Str(Json.Obj(pt, "videostatsWatchtimeUrl"), "baseUrl"));
+                }
+
+                double cmtSec = Math.Max(0.1, posMs / 1000.0);
+                double lenSec = durMs > 0 ? durMs / 1000.0 : 0;
+                double rtSec = Math.Max(0.1, (DateTime.UtcNow - _startedUtc).TotalSeconds);
+
+                if (!string.IsNullOrEmpty(_musicPbBaseUrl))
+                {
+                    string pbUrl = AppendStatsParams(_musicPbBaseUrl, new Dictionary<string, string>
+                    {
+                        ["el"] = "detailpage",
+                        ["ver"] = "2",
+                        ["cpn"] = _musicCpn,
+                        ["cmt"] = FmtSec(cmtSec),
+                        ["rt"] = FmtSec(rtSec),
+                        ["fs"] = "0",
+                        ["muted"] = "0",
+                        ["volume"] = "100",
+                        ["c"] = MusicClientName,
+                        ["cver"] = MusicClientVersion,
+                        ["cplayer"] = "UNIPLAYER",
+                        ["cplatform"] = "DESKTOP",
+                        ["hl"] = "en_US",
+                        ["cr"] = Region ?? "IN",
+                        ["referrer"] = "https://music.youtube.com/watch?v=" + _videoId
+                    }, overwrite: true);
+                    await SendMusicStatsPostAsync(pbUrl, tok);
+                }
+
+                _lastReportedSec = Math.Max(_lastReportedSec, cmtSec);
+                await SendMusicWatchtimeAsync(0, cmtSec, lenSec, paused: !isPlaying || isFinal, isFinal: isFinal);
+            }
+
+            private async Task SendMusicWatchtimeAsync(double startSec, double endSec, double lenSec, bool paused, bool isFinal)
+            {
+                if (string.IsNullOrEmpty(_musicWtBaseUrl)) return;
+                string tok = await GetAccessTokenAsync();
+                if (string.IsNullOrEmpty(tok)) return;
+
+                double rtSec = Math.Max(0.1, (DateTime.UtcNow - _startedUtc).TotalSeconds);
+                var p = new Dictionary<string, string>
+                {
+                    ["el"] = "detailpage",
+                    ["ver"] = "2",
+                    ["cpn"] = _musicCpn,
+                    ["st"] = FmtSec(startSec),
+                    ["et"] = FmtSec(endSec),
+                    ["cmt"] = FmtSec(endSec),
+                    ["state"] = paused ? "paused" : "playing",
+                    ["rt"] = FmtSec(rtSec),
+                    ["muted"] = "0",
+                    ["volume"] = "100",
+                    ["c"] = MusicClientName,
+                    ["cver"] = MusicClientVersion,
+                    ["cplayer"] = "UNIPLAYER",
+                    ["cplatform"] = "DESKTOP",
+                    ["hl"] = "en_US",
+                    ["cr"] = Region ?? "IN",
+                    ["referrer"] = "https://music.youtube.com/watch?v=" + _videoId
+                };
+                if (lenSec > 0) p["len"] = FmtSec(lenSec);
+                if (isFinal) p["final"] = "1";
+
+                await SendMusicStatsPostAsync(AppendStatsParams(_musicWtBaseUrl, p, overwrite: true), tok);
+            }
+
+            private static async Task SendMusicStatsPostAsync(string url, string token)
+            {
+                try
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Post, url);
+                    req.Headers.TryAddWithoutValidation("User-Agent", MusicUserAgent);
+                    req.Headers.TryAddWithoutValidation("Origin", "https://music.youtube.com");
+                    req.Headers.TryAddWithoutValidation("Referer", "https://music.youtube.com/");
+                    req.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
+                    await HttpClient.SendAsync(req);
+                }
+                catch (Exception ex)
+                {
+                    Tizen.Log.Error("YesMusic", "MusicStats POST: " + ex.Message);
+                }
+            }
+
+            private static string NormalizeMusicStatsUrl(string u)
+            {
+                u = NormalizeStatsUrl(u);
+                if (u.StartsWith("https://s.youtube.com/", StringComparison.OrdinalIgnoreCase))
+                    return "https://music.youtube.com/" + u.Substring("https://s.youtube.com/".Length);
+                return u;
+            }
+
+            private async Task StartFallbackAndPingAsync(long posMs, long durMs, bool isPlaying, bool isFinal)
+            {
+                string tok = await GetAccessTokenAsync();
+                if (string.IsNullOrEmpty(tok)) return;
+
+                if (string.IsNullOrEmpty(_pbBaseUrl))
+                {
+                    var reqObj = new Dictionary<string, object>
+                    {
+                        ["context"] = new Dictionary<string, object>
+                        {
+                            ["client"] = new Dictionary<string, object>
+                            {
+                                ["clientName"] = TvClientName,
+                                ["clientVersion"] = TvClientVersion,
+                                ["hl"] = Language ?? "en",
+                                ["gl"] = Region ?? "IN"
+                            }
+                        },
+                        ["videoId"] = _videoId,
+                        ["contentCheckOk"] = true,
+                        ["racyCheckOk"] = true
+                    };
+                    if (!string.IsNullOrEmpty(_playlistId)) reqObj["playlistId"] = _playlistId;
+
+                    using var msg = new HttpRequestMessage(HttpMethod.Post, "https://www.youtube.com/youtubei/v1/player?prettyPrint=false");
+                    msg.Headers.TryAddWithoutValidation("User-Agent", TvUserAgent);
+                    msg.Headers.TryAddWithoutValidation("Origin", "https://www.youtube.com");
+                    msg.Headers.TryAddWithoutValidation("Authorization", "Bearer " + tok);
+                    msg.Content = new StringContent(Json.Write(reqObj), Encoding.UTF8, "application/json");
+                    var res = await HttpClient.SendAsync(msg);
+                    if (!res.IsSuccessStatusCode) return;
+
+                    object pj = Json.Parse(await res.Content.ReadAsStringAsync());
+                    object pt = Json.Obj(pj, "playbackTracking");
+                    _pbBaseUrl = NormalizeStatsUrl(Json.Str(Json.Obj(pt, "videostatsPlaybackUrl"), "baseUrl"));
+                    _wtBaseUrl = NormalizeStatsUrl(Json.Str(Json.Obj(pt, "videostatsWatchtimeUrl"), "baseUrl"));
+                }
+
+                double cmtSec = Math.Max(0, posMs / 1000.0);
+                double lenSec = durMs > 0 ? durMs / 1000.0 : 0;
+                double rtSec = Math.Max(0.1, (DateTime.UtcNow - _startedUtc).TotalSeconds);
+
+                if (!string.IsNullOrEmpty(_pbBaseUrl))
+                {
+                    string pbUrl = AppendStatsParams(_pbBaseUrl, new Dictionary<string, string>
+                    {
+                        ["ver"] = "2",
+                        ["cpn"] = _cpn,
+                        ["cmt"] = FmtSec(cmtSec),
+                        ["rt"] = FmtSec(rtSec),
+                        ["fs"] = "0",
+                        ["muted"] = "0",
+                        ["volume"] = "100",
+                        ["c"] = TvClientName,
+                        ["cver"] = TvClientVersion,
+                        ["cplayer"] = "UNIPLAYER",
+                        ["cplatform"] = "TV",
+                        ["hl"] = Language ?? "en",
+                        ["gl"] = Region ?? "IN"
+                    });
+                    await SendStatsGetAsync(pbUrl, tok);
+                }
+
+                _lastReportedSec = cmtSec;
+                await SendWatchtimeAsync(0, cmtSec, lenSec, paused: !isPlaying || isFinal, isFinal: isFinal);
+            }
+
+            private async Task SendWatchtimeAsync(double startSec, double endSec, double lenSec, bool paused, bool isFinal)
+            {
+                if (string.IsNullOrEmpty(_wtBaseUrl)) return;
+                string tok = await GetAccessTokenAsync();
+                if (string.IsNullOrEmpty(tok)) return;
+
+                double rtSec = Math.Max(0.1, (DateTime.UtcNow - _startedUtc).TotalSeconds);
+                var p = new Dictionary<string, string>
+                {
+                    ["ver"] = "2",
+                    ["cpn"] = _cpn,
+                    ["st"] = FmtSec(startSec),
+                    ["et"] = FmtSec(endSec),
+                    ["cmt"] = FmtSec(endSec),
+                    ["state"] = paused ? "paused" : "playing",
+                    ["rt"] = FmtSec(rtSec),
+                    ["muted"] = "0",
+                    ["volume"] = "100",
+                    ["c"] = TvClientName,
+                    ["cver"] = TvClientVersion,
+                    ["cplayer"] = "UNIPLAYER",
+                    ["cplatform"] = "TV",
+                    ["hl"] = Language ?? "en",
+                    ["gl"] = Region ?? "IN"
+                };
+                if (lenSec > 0) p["len"] = FmtSec(lenSec);
+                if (isFinal) p["final"] = "1";
+
+                await SendStatsGetAsync(AppendStatsParams(_wtBaseUrl, p), tok);
+            }
+
+            private static async Task SendStatsGetAsync(string url, string token)
+            {
+                try
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                    req.Headers.TryAddWithoutValidation("User-Agent", TvUserAgent);
+                    req.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
+                    var res = await HttpClient.SendAsync(req);
+                    NativeCore.Log($"app: history sync {(url.Contains("watchtime") ? "watchtime" : "playback")} -> {(int)res.StatusCode}");
+                }
+                catch (Exception ex)
+                {
+                    Tizen.Log.Error("YesMusic", "WatchSync GET: " + ex.Message);
+                }
+            }
+
+            private static string NormalizeStatsUrl(string u)
+            {
+                if (string.IsNullOrEmpty(u)) return "";
+                if (u.StartsWith("//", StringComparison.Ordinal)) return "https:" + u;
+                return u;
+            }
+
+            private static string AppendStatsParams(string baseUrl, Dictionary<string, string> extra, bool overwrite = false)
+            {
+                int q = baseUrl.IndexOf('?');
+                var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var order = new List<string>();
+                string prefix = q >= 0 ? baseUrl.Substring(0, q) : baseUrl;
+                if (q >= 0 && q + 1 < baseUrl.Length)
+                {
+                    foreach (string part in baseUrl.Substring(q + 1).Split('&'))
+                    {
+                        if (string.IsNullOrEmpty(part)) continue;
+                        int eq = part.IndexOf('=');
+                        string k = eq >= 0 ? Uri.UnescapeDataString(part.Substring(0, eq)) : Uri.UnescapeDataString(part);
+                        string v = eq >= 0 ? Uri.UnescapeDataString(part.Substring(eq + 1)) : "";
+                        if (!map.ContainsKey(k)) order.Add(k);
+                        map[k] = v;
+                    }
+                }
+                foreach (var kv in extra)
+                {
+                    if (!map.ContainsKey(kv.Key))
+                    {
+                        order.Add(kv.Key);
+                        map[kv.Key] = kv.Value ?? "";
+                    }
+                    else if (overwrite)
+                    {
+                        map[kv.Key] = kv.Value ?? "";
+                    }
+                }
+                var sb = new StringBuilder(prefix);
+                for (int i = 0; i < order.Count; i++)
+                {
+                    string k = order[i];
+                    sb.Append(i == 0 ? '?' : '&');
+                    sb.Append(Uri.EscapeDataString(k)).Append('=').Append(Uri.EscapeDataString(map[k] ?? ""));
+                }
+                return sb.ToString();
+            }
+
+            private static string FmtSec(double sec) => Math.Max(0, sec).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+            private static string MakeCpn()
+            {
+                const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+                byte[] buf = new byte[16];
+                System.Security.Cryptography.RandomNumberGenerator.Fill(buf);
+                var arr = new char[16];
+                for (int i = 0; i < 16; i++) arr[i] = chars[buf[i] & 63];
+                return new string(arr);
+            }
         }
 
         public static object Call(IntPtr json)
