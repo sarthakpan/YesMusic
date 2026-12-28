@@ -1,12 +1,12 @@
 # YesMusic
 
-**YesMusic** is a native **YouTube Music** TV client built specifically for Samsung Smart TVs running **Tizen OS** (Tizen 6.0+ / API 6+ / .NET Tizen 8.0), crafted for living-room viewing on large 4K displays. Based on **[OmegaTube](https://github.com/IIyn/omegatube)** by **[IIyn](https://github.com/IIyn)** (GPL-3.0).
+**YesMusic** is a dedicated, ad-free **YouTube Music** client built for Samsung Smart TVs running **Tizen OS** (Tizen 6.0+ / .NET Tizen 8.0), designed for effortless living-room listening with your TV remote.
 
 ---
 
 ## Key Features
 
-- **Real-Time 60 FPS GPU Wave Visualizer**: Custom DALi GLSL polar wave shader (`WaveVisualizerView`) driven by live AAC-LC spectral & `global_gain` envelopes parsed directly from streaming fMP4 audio segments—compact ripples during soft passages and wide multi-contour neon surges on bass drops, layered over an animated drifting space starfield.
+- **Music-Reactive Audio Visualizer**: Smooth polar wave visualizer driven by live audio dynamics—subtle ripples during quiet sections and wide pulses on bass drops—layered over a drifting space backdrop.
 - **Personalized YouTube Music Home**: When signed in, Home dynamically loads your personalized Google account shelves (*Recently played*, *Listen again*, *Mood & genre mixes*, *Artist mixes*, *Forgotten favorites*, *Top charts*), plus live Mood filter chips.
 - **TV-First Interface & Vector Sharpness**: Vector SVG icons, crisp upscaled album artwork, centered focus scaling with non-overflowing cyan focus borders, persistent top profile avatar, and a bottom-right Mini Player Dock for continuous playback while browsing.
 - **Audio-First with Instant Video Toggle**: Play tracks in audio visualizer mode with a synchronized **Playing Next** queue, or switch seamlessly into full-screen Music Video mode, adjustable playback speed, lyrics, captions, SponsorBlock auto-skip, and Shuffle/Repeat modes.
