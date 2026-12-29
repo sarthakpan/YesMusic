@@ -45,9 +45,11 @@ namespace YesMusic.Ui
         private Timer prewarmTimer;
         private string signature;
         private int current;
+        private enum MiniReturn { None, Feed, Chips, TopNav }
         private bool inTopNav = false;
         private bool inMiniPlayer = false;
         private bool inChips = false;
+        private MiniReturn miniReturn = MiniReturn.None;
         private bool dirty = true;
 
         private class MoodChip
@@ -689,10 +691,23 @@ namespace YesMusic.Ui
         {
             bool back = key == "XF86Back" || key == "Escape";
 
-            // Direct Remote Play/Pause button from anywhere
-            if (key == "MediaPlayPause" || key == "Play" || key == "Pause" || key == "XF86AudioPlay" || key == "XF86AudioPause")
+            // Direct Remote Play/Pause button: jump focus straight into Mini-Player first,
+            // then toggle Play/Pause on subsequent presses from inside Mini-Player.
+            if (MiniPlayerDock.IsPlayPauseKey(key))
             {
-                App.MinimizedPlayer?.TogglePlayPause();
+                if (!inMiniPlayer)
+                {
+                    if (miniDock != null && miniDock.Visibility)
+                    {
+                        miniReturn = inTopNav ? MiniReturn.TopNav : inChips ? MiniReturn.Chips : MiniReturn.Feed;
+                        inTopNav = false;
+                        inChips = false;
+                        inMiniPlayer = true;
+                        UpdateFocus();
+                    }
+                    return true;
+                }
+                miniDock?.HandleKey(key);
                 SyncMiniPlayer();
                 return true;
             }
@@ -722,22 +737,24 @@ namespace YesMusic.Ui
             // In Mini Player Dock
             if (inMiniPlayer)
             {
-                if (key == "Up")
+                if (key == "Up" || back)
                 {
                     inMiniPlayer = false;
-                    miniDock.SetFocused(false);
+                    miniDock?.SetFocused(false);
+                    if (miniReturn == MiniReturn.Chips && hasChips)
+                    {
+                        inChips = true;
+                    }
+                    else if (miniReturn == MiniReturn.TopNav)
+                    {
+                        inTopNav = true;
+                    }
+                    miniReturn = MiniReturn.None;
                     UpdateFocus();
                     return true;
                 }
                 if (miniDock.HandleKey(key))
                 {
-                    return true;
-                }
-                if (back)
-                {
-                    inMiniPlayer = false;
-                    miniDock.SetFocused(false);
-                    UpdateFocus();
                     return true;
                 }
                 return true;
@@ -770,6 +787,7 @@ namespace YesMusic.Ui
                         }
                         else if (miniDock != null && miniDock.Visibility)
                         {
+                            miniReturn = MiniReturn.Chips;
                             inChips = false;
                             inMiniPlayer = true;
                             UpdateFocus();
@@ -872,6 +890,7 @@ namespace YesMusic.Ui
                     {
                         if (miniDock != null && miniDock.Visibility)
                         {
+                            miniReturn = MiniReturn.Feed;
                             inMiniPlayer = true;
                         }
                     }

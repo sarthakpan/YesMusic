@@ -385,9 +385,19 @@ namespace YesMusic.Ui
         public override bool OnKey(string key)
         {
             // Global Remote Media Keys
-            if (key == "MediaPlayPause" || key == "Play" || key == "Pause" || key == "XF86AudioPlay" || key == "XF86AudioPause")
+            if (MiniPlayerDock.IsPlayPauseKey(key))
             {
-                App.MinimizedPlayer?.TogglePlayPause();
+                if (focus != FocusArea.MiniPlayer)
+                {
+                    if (miniDock != null && miniDock.Visibility)
+                    {
+                        focusBeforeMini = focus;
+                        focus = FocusArea.MiniPlayer;
+                        RefreshFocus();
+                    }
+                    return true;
+                }
+                miniDock?.HandleKey(key);
                 SyncMiniPlayer();
                 return true;
             }

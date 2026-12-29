@@ -122,7 +122,7 @@ namespace YesMusic.Ui
             Add(nextBtn);
 
             // Hint
-            hintLabel = Widgets.Label("[D-Pad Down] to Mini-Player • [OK] to Open", 12, new Color(0.6f, 0.65f, 0.75f, 0.75f), 540, 20, ellipsis: false);
+            hintLabel = Widgets.Label("[Play/Pause] Quick Control • [▼] Mini-Player • [OK] Open", 12, new Color(0.6f, 0.65f, 0.75f, 0.75f), 540, 20, ellipsis: false);
             hintLabel.HorizontalAlignment = HorizontalAlignment.Center;
             hintLabel.Position = new Position(20, 142);
             Add(hintLabel);
@@ -231,16 +231,46 @@ namespace YesMusic.Ui
             playhead.PositionX = 144 + fillW;
         }
 
+        public static bool IsPlayPauseKey(string key) =>
+            key == "MediaPlayPause" || key == "Play" || key == "Pause" ||
+            key == "PlayPause" || key == "XF86PlayBack" ||
+            key == "XF86AudioPlay" || key == "XF86AudioPause" || key == "XF86AudioPlayPause";
+
         public void SetFocused(bool isFocused)
         {
-            focused = isFocused;
-            if (isFocused && controlFocus < 0) controlFocus = 0;
+            if (isFocused)
+            {
+                if (!focused) controlFocus = 0;
+                focused = true;
+            }
+            else
+            {
+                focused = false;
+            }
             UpdateVisuals();
         }
 
         public bool HandleKey(string key)
         {
             if (!focused) return false;
+
+            if (IsPlayPauseKey(key))
+            {
+                PlayPauseRequested?.Invoke();
+                return true;
+            }
+
+            if (key == "XF86AudioPrev")
+            {
+                PrevRequested?.Invoke();
+                return true;
+            }
+
+            if (key == "XF86AudioNext")
+            {
+                NextRequested?.Invoke();
+                return true;
+            }
 
             switch (key)
             {
@@ -297,7 +327,11 @@ namespace YesMusic.Ui
                 BackgroundColor = Theme.MiniPlayerFocused;
                 Scale = new Vector3(1.02f, 1.02f, 1f);
                 titleLabel.TextColor = (controlFocus == 0) ? Theme.FocusRingCyan : Color.White;
-                hintLabel.Text = controlFocus == 0 ? "[OK] Full Player • [◄/►] Controls • [▲] Return" : "[OK] Press • [◄/►] Move • [▲] Return";
+                hintLabel.Text = controlFocus == 0
+                    ? "[OK] Full Player • [Play/Pause] Toggle • [◄/►] Controls • [▲] Back"
+                    : controlFocus == 2
+                        ? "[OK / Play/Pause] Toggle • [◄/►] Open/Prev/Next • [▲] Back"
+                        : "[OK] Press • [◄/►] Move • [Play/Pause] Toggle • [▲] Back";
                 hintLabel.TextColor = new Color(0.85f, 0.90f, 1.0f, 0.90f);
             }
             else
@@ -306,7 +340,7 @@ namespace YesMusic.Ui
                 BackgroundColor = Theme.MiniPlayerBg;
                 Scale = Vector3.One;
                 titleLabel.TextColor = Theme.Text;
-                hintLabel.Text = "[D-Pad Down] to Mini-Player • [OK] to Open";
+                hintLabel.Text = "[Play/Pause] Quick Control • [▼] Mini-Player • [OK] Open";
                 hintLabel.TextColor = new Color(0.6f, 0.65f, 0.75f, 0.75f);
             }
 

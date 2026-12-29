@@ -58,6 +58,7 @@ namespace YesMusic.Ui
         private readonly MiniPlayerDock miniDock;
         private bool inTopNav = false;
         private bool inMiniDock = false;
+        private bool miniReturnTopNav = false;
 
         // Profile summary card in left pane
         private readonly ImageView profileAvatarPhoto, profileAvatarIcon;
@@ -791,9 +792,20 @@ namespace YesMusic.Ui
 
         public override bool OnKey(string key)
         {
-            if (key == "MediaPlayPause" || key == "Play" || key == "Pause" || key == "XF86AudioPlay" || key == "XF86AudioPause")
+            if (MiniPlayerDock.IsPlayPauseKey(key))
             {
-                App.MinimizedPlayer?.TogglePlayPause();
+                if (!inMiniDock)
+                {
+                    if (miniDock != null && miniDock.Visibility)
+                    {
+                        miniReturnTopNav = inTopNav;
+                        inTopNav = false;
+                        inMiniDock = true;
+                        Refresh();
+                    }
+                    return true;
+                }
+                miniDock?.HandleKey(key);
                 SyncMiniPlayer();
                 return true;
             }
@@ -816,12 +828,16 @@ namespace YesMusic.Ui
             {
                 if (inMiniDock)
                 {
-                    if (miniDock.HandleKey(key)) return true;
                     if (key == "Up" || back)
                     {
                         inMiniDock = false;
+                        miniDock?.SetFocused(false);
+                        inTopNav = miniReturnTopNav;
+                        miniReturnTopNav = false;
                         Refresh();
+                        return true;
                     }
+                    if (miniDock.HandleKey(key)) return true;
                     return true;
                 }
                 if (key == "Up")
@@ -843,13 +859,16 @@ namespace YesMusic.Ui
 
             if (inMiniDock)
             {
-                if (miniDock.HandleKey(key)) return true;
                 if (key == "Up" || back)
                 {
                     inMiniDock = false;
+                    miniDock?.SetFocused(false);
+                    inTopNav = miniReturnTopNav;
+                    miniReturnTopNav = false;
                     Refresh();
                     return true;
                 }
+                if (miniDock.HandleKey(key)) return true;
                 return false;
             }
 

@@ -6,10 +6,11 @@
 
 ## Key Features
 
+- **Full-Screen Kinetic Typography Lyrics Mode**: Cinema-inspired living typography viewer featuring 12 alternating choreographies (`SplitOpposing`, `CenteredHeroSandwich`, `BentoVertical90`, `DiagonalCascade`, `ChromaticEchoDrop`, `InvertedPillBlocks`, `BaselineMaskRise`, `TrackStretchRibbon`, `ElasticWaveBounce`, `HeavyScaleSlam`, `CameraWhip90`, `CameraZoomPull`), 5 curated multi-mood palettes + dynamic album-art color fusion, beat-reactive ambient light auras, progressive vocal word illumination, MV-aware sync across dialogue/cuts (via YouTube captions, LRCLIB, YouTube Music, Lyrics.ovh, and SponsorBlock), and automatic Romanized English script for Hindi, Punjabi, Bengali, and other non-Latin songs.
 - **Music-Reactive Audio Visualizer**: Smooth polar wave visualizer driven by live audio dynamics—subtle ripples during quiet sections and wide pulses on bass drops—layered over a drifting space backdrop.
 - **Personalized YouTube Music Home**: When signed in, Home dynamically loads your personalized Google account shelves (*Recently played*, *Listen again*, *Mood & genre mixes*, *Artist mixes*, *Forgotten favorites*, *Top charts*), plus live Mood filter chips.
-- **TV-First Interface & Vector Sharpness**: Vector SVG icons, crisp upscaled album artwork, centered focus scaling with non-overflowing cyan focus borders, persistent top profile avatar, and a bottom-right Mini Player Dock for continuous playback while browsing.
-- **Audio-First with Instant Video Toggle**: Play tracks in audio visualizer mode with a synchronized **Playing Next** queue, or switch seamlessly into full-screen Music Video mode, adjustable playback speed, lyrics, captions, SponsorBlock auto-skip, and Shuffle/Repeat modes.
+- **TV-First Interface & Vector Sharpness**: Vector SVG icons, crisp upscaled album artwork, centered focus scaling with non-overflowing cyan focus borders, persistent top profile avatar, and direct remote Play/Pause quick jump into the bottom-right **Mini Player Dock** from anywhere.
+- **Audio-First with Instant Video Toggle**: Play tracks in audio visualizer mode with a synchronized **Playing Next** queue, or switch seamlessly into full-screen Music Video or Kinetic Lyrics mode with adjustable playback speed, SponsorBlock auto-skip, and Shuffle/Repeat modes.
 - **Unified Account & Settings Hub**: Single streamlined view combining Google TV QR device sign-in, account switching/sign-out, playback tuning, theme styles (*Midnight Glass*, *OLED True Black*, *Studio Light*), language, and music region controls.
 
 ---
@@ -63,24 +64,15 @@ Choose **one** of the two connection modes supported by Apps2Samsung:
 
 ### Step 2: Install YesMusic via Apps2Samsung
 
-#### Recommended: Add the Official YesMusic Repository (Auto-Updates + TV-Store)
-1. Launch **`Apps2Samsung.exe`** on your Windows PC and select your TV.
-2. Go to **Settings > Installing > Your sources > Add a source** and paste:
-   ```text
-   https://sarthakpan.github.io/yesmusic-apps/repository.json.signed
-   ```
-3. Verify the key fingerprint matches `3226fce9fd59c1ddaff463b1cd69df3d9ae126e464815dd7c2db98024a86fdbe` and approve.
-4. Install **YesMusic** from Apps2Samsung (or use **Toolbox > Send sources to TV** to browse & install directly inside **TV-Store** on your TV).
+#### Recommended: Built-In Apps2Samsung Community Catalog (Auto-Updates + TV-Store)
+YesMusic is listed directly in the official **[Apps2Samsung Community Packages Catalog](https://github.com/Apps2Samsung/tizen-community-packages)**—no custom repository URL needed:
+1. Launch **`Apps2Samsung.exe`** on your Windows PC and select your Samsung TV.
+2. Search for **YesMusic** in the **Install** catalog (or use **TV-Store** directly on your TV) and click **Install**.
+3. Updates are pulled automatically from every new GitHub release on `sarthakpan/YesMusic`.
 
-#### Manual `.tpk` Install
-1. Launch **`Apps2Samsung.exe`** on your Windows PC.
-2. Click **Scan** (or let Apps2Samsung detect your TV on the local network):
-   - Direct Developer Mode connects on port `26101`.
-   - TV-Store Relay mode connects automatically on port `26201`.
-3. Select your Samsung TV from the discovered device list.
-4. Select the custom package / `.tpk` install option in Apps2Samsung and browse to the downloaded **`org.yesmusic.app-<version>.tpk`**.
-5. Apps2Samsung automatically re-signs the `.tpk` using a certificate matching your TV's DUID and pushes it to `/home/owner/share/tmp/sdk_tools/` on your TV.
-6. Wait for installation to finish (`install completed`), then open **Apps** on your Samsung TV and launch **YesMusic**.
+#### Alternate: Direct Source Repository or Manual `.tpk` Install
+- **Standalone Signed Source**: In Apps2Samsung (`Settings > Installing > Your sources > Add a source`), you can also add `https://sarthakpan.github.io/yesmusic-apps/repository.json.signed` (key fingerprint `3226fce9fd59c1ddaff463b1cd69df3d9ae126e464815dd7c2db98024a86fdbe`).
+- **Manual `.tpk`**: Download `org.yesmusic.app-<version>.tpk` from the [GitHub Releases](https://github.com/sarthakpan/YesMusic/releases) page, browse to it in Apps2Samsung's `.tpk` installer, and Apps2Samsung will re-sign it for your TV's DUID and install it to `/home/owner/share/tmp/sdk_tools/`. Once installation completes, open **Apps** on your Samsung TV and launch **YesMusic**.
 
 ---
 
@@ -105,17 +97,18 @@ Choose **one** of the two connection modes supported by Apps2Samsung:
 | **Left** from Home shelf | Focus the vertical **Mood & Genre Chips** column (*All*, *Relax*, *Energize*, *Workout*, etc.). |
 | **Down** from bottom shelf | Jump into the **Mini Player Dock** (visible in the bottom-right whenever a track is playing/paused in the background). |
 | **OK (`Return`)** | Open/play the focused song, album, mix, playlist, or artist channel. |
-| **Play / Pause** media key | Play or pause active background music from any screen. |
+| **Play / Pause** media key | Focus the **Mini Player Dock** immediately (press again to toggle Play/Pause, **Left/Right** for Prev/Next, **OK** to open full player, **Up/Back** to return). |
 
-#### Music Player Screen
+#### Music Player Screen & Kinetic Lyrics Mode
 | Key / Control | Action |
 |---|---|
 | **Up / Down** | Move focus vertically between **Timeline**, **Transport Controls**, and **Secondary Action Pills**. |
 | **Left / Right** (on Timeline) | Seek backward / forward by your configured Seek Step (`5s`–`60s`, default `10s`). |
 | **Right** (past Transport / Pills) | Enter the **Playing Next** queue panel to pick or preview upcoming songs. |
 | **Transport Row** | `Shuffle`, `Rewind`, `Play/Pause`, `Next`, `Repeat` (Off -> All -> One), `Like`. |
-| **Secondary Pills Row** | **Video** (switch between Audio Visualizer Mode & Video Mode), **Lyrics**, **Quality**, **Captions**, **Speed**, **Audio** track, **Info**, **Stats**. |
-| **Back** | Return to browsing while keeping audio playing in the **Mini Player Dock** (or close overlays/Video Mode controls). |
+| **Secondary Pills Row** | **Video** (switch between Audio Visualizer Mode & Video Mode), **Lyrics** (full-screen Kinetic Typography mode), **Quality**, **Speed**, **Audio** track, **Info**, **Stats**. |
+| **Lyrics Mode Controls** | Hides all chrome except a minimal top song + progress bar; stays active across track skips (`Next`/`Prev`); press **Up / Down** to fine-tune lyrics sync offset (`±0.25s`), **Play/Pause** to toggle playback, and **Back** to return to the player. |
+| **Back** | Exit Lyrics Mode (when open), close Video/Queue overlays, or minimize to browsing while keeping audio playing in the **Mini Player Dock**. |
 
 #### Unified Account & Settings Categories
 - **Account**: Google QR Sign-In / Switch Account, Sign Out, and **Refresh Music Cache** (clears locally cached feeds so Home/Explore/Charts reload cleanly).
@@ -163,9 +156,11 @@ YesMusic/
 │   │   └── AppConfig.cs             # Persistent config.json settings (PlayerOptions, SponsorCategory, Language/Region, Theme)
 │   ├── Data/
 │   │   ├── YouTube.cs               # InnerTube APIs (WEB_REMIX public feeds + TVHTML5 FEtopics_music OAuth personalized feeds, auth.json token refresh, cached AccountInfo)
+│   │   ├── LyricsService.cs         # Multi-source lyrics sync & Romanization (YouTube captions, LRCLIB, YT Music, Lyrics.ovh, SponsorBlock, bilingual DP alignment)
 │   │   ├── AudioEnvelope.cs         # Streaming fMP4 sidx/moof/trun + AAC-LC global_gain/section_data spectral envelope extractor (43 fps -> 60 fps interpolation)
 │   │   └── LocalStore.cs            # Feed cache (feed-*.json), resume positions (positions.json), play history (history.json)
 │   ├── Ui/
+│   │   ├── KineticLyricsView.cs     # 60 FPS kinetic typography stage (12 scenes, 5 studio mood palettes + art tint, chromatic split shadow, spring physics)
 │   │   ├── WaveVisualizerView.cs    # Custom DALi GLSL quad shader (uBandsA, uBandsB, uAudio animatable uniforms, 8 frequency lobes, 5 contours)
 │   │   ├── PlayerScreen.cs          # 60 FPS audio visualizer + video player, Stopwatch clock interpolation, TrackEnv/DetectBeat, drifting StarDot background, Queue panel
 │   │   ├── HomeScreen.cs            # Home, Explore, Charts, Playlists, Library tab host + dynamic Mood chips + embedded screen host
@@ -285,7 +280,8 @@ Follow these conventions used across the codebase so additions match TV renderin
 **YesMusic** is based on **[OmegaTube](https://github.com/IIyn/omegatube)** by **[IIyn](https://github.com/IIyn)** (licensed under GNU GPL-3.0), forked from native core & shell revision [`v1.4.1`](https://github.com/IIyn/omegatube/tree/d2ff2839a9de8edab197f3bc1748af64b68f886e) (`d2ff2839a9de8edab197f3bc1748af64b68f886e`).
 
 - **Reused from OmegaTube**: C++ native core (`core/` -> `libyescore.so`, including Tizen ESPlayer pipeline, InnerTube/OAuth device sign-in, mbedTLS/QuickJS/EJS solver, SponsorBlock & Return YouTube Dislike bindings) and core C# infrastructure (`BugReport.cs`, `I18n.cs`, `Util/Json.cs`, `Util/Qr.cs`, `Ui/FeedGrid.cs`, `Ui/ReportScreen.cs`, `Data/SponsorBlock.cs`, `Data/LocalStore.cs`, and `Data/YouTube.cs` foundation).
-- **YesMusic changes**: Redesigned music-focused TV UI (`HomeScreen`, `SearchScreen`, `ExploreScreen`, `ChartsScreen`, `PlaylistScreen`, `ChannelScreen`, `MiniPlayerDock`, `TopNav`, unified `SettingsScreen`), 60 FPS GPU AAC spectral wave visualizer (`WaveVisualizerView`, `AudioEnvelope`), personalized YouTube Music shelves & mood chips, synced YouTube + YouTube Music history (`WatchSyncSession`), SVG vector icon pipeline, and YesMusic's own `remote-config.json`, update checks, and GitHub issue bug reporting (`sarthakpan/YesMusic`).
+- **YesMusic changes**: Redesigned music-focused TV UI (`HomeScreen`, `SearchScreen`, `ExploreScreen`, `ChartsScreen`, `PlaylistScreen`, `ChannelScreen`, `MiniPlayerDock`, `TopNav`, unified `SettingsScreen`), 60 FPS GPU AAC spectral wave visualizer (`WaveVisualizerView`, `AudioEnvelope`), full-screen Kinetic Typography Lyrics Mode (`KineticLyricsView`, `LyricsService` with MV-aware sync & multi-language Romanization), personalized YouTube Music shelves & mood chips, synced YouTube + YouTube Music history (`WatchSyncSession`), SVG vector icon pipeline, and YesMusic's own `remote-config.json`, update checks, and GitHub issue bug reporting (`sarthakpan/YesMusic`).
+- **Lyrics APIs & Motion Inspirations**: Powered at runtime by [LRCLIB](https://lrclib.net), [Lyrics.ovh](https://lyrics.ovh), [SponsorBlock](https://sponsor.ajay.app), and Google Romanization; kinetic typography compositions and motion choreography inspired by [LyricVibe](https://github.com/ReverseEngineeringDude/LyricVibe), [kinetic-typography-skills](https://github.com/iart-ai/kinetic-typography-skills), and Saul Bass title design.
 
 Full dependency and asset attributions are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

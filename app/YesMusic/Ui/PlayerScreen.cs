@@ -29,6 +29,7 @@ namespace YesMusic.Ui
         // Kept across videos for the session, like YouTube.
         private static double sessionSpeed = 1.0;
         private static string loopVideoId;   // loop survives the player restart that replays the video
+        private static bool persistentLyricsMode;
 
         private enum Focus { Hidden, Actions, Timeline, Buttons, Secondary, Suggestions, Panel, Info, UpNext, Queue }
         private enum Social { Channel, Subscribe, Like, Dislike }
@@ -42,21 +43,15 @@ namespace YesMusic.Ui
             public TextLabel Label;
             public bool Active;      // subscribed / liked / disliked
         }
-        private enum Action { Shuffle, Rewind, PlayPause, Forward, Next, Loop, VideoToggle, Lyrics, Captions, Audio, Speed, Quality, Info, Stats, Restart, Skip, Like }
+        private enum Action { Shuffle, Rewind, PlayPause, Forward, Next, Loop, VideoToggle, Lyrics, Audio, Speed, Quality, Info, Stats, Restart, Skip, Like }
 
         private class Button
         {
             public Action Action;
             public View View;
             public ImageView Icon;
-            public View Indicator;    // lit under toggles that are on (subtitles, loop, stats); none on the skip pill
+            public View Indicator;    // lit under toggles that are on (loop, stats); none on the skip pill
             public bool Available = true;
-        }
-
-        private class CaptionChoice
-        {
-            public CaptionTrack Track;
-            public string TranslateTo = "";
         }
 
         private static readonly double[] Speeds = { 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0 };
@@ -68,7 +63,6 @@ namespace YesMusic.Ui
         private const int TrackY = 400, ButtonsY = 500, ButtonSize = 68;
         private const int SuggestionsY = 1080 + 30;   // the suggestions row, below the screen until revealed
         private const int ChromeLift = 30 + Theme.RowHeight + 40;   // how far the block slides up to show it whole
-        private const int CaptionBottomFree = 1010, CaptionBottomChrome = 700;
         private const int UpNextSeconds = 10;
 
         private class SecondaryPill
@@ -115,15 +109,23 @@ namespace YesMusic.Ui
         private bool shuffleEnabled;
         private int repeatMode = 0; // 0 = off, 1 = repeat all, 2 = repeat one
         private string lyricsBrowseId;
-        private string loadedLyrics;
-        private View lyricsPanel;
-        private TextLabel lyricsText;
-        private float lyricsScroll;
+        private readonly KineticLyricsView kineticLyricsView;
+        private readonly View lyricsMinimalBar, lyricsMinimalTrack, lyricsMinimalFill;
+        private readonly TextLabel lyricsMinimalTitle, lyricsMinimalTime;
+        private bool lyricsMode;
+        private LyricsData currentLyrics;
+        private bool lyricsLoading;
+        private string lyricsLoadedForId;
+        private bool lyricsFetchedWithInfo;
+        private double lyricsClockMs;
+        private bool lyricsClockPrimed;
+        private long lyricsFetchedDurMs;
+        private long lyricsOffsetMs;
         private Button shuffleBtn, repeatBtn, likeBtn;
         private readonly View repeatOneBadge;
         private readonly TextLabel queueSubLabel;
         private readonly List<SecondaryPill> secondaryButtons = new List<SecondaryPill>();
-        private SecondaryPill videoPill, qualityPill, captionsPill, speedPill, audioPill;
+        private SecondaryPill videoPill, qualityPill, speedPill, audioPill;
         private int secondaryIndex = 0;
         private Focus returnFocusFromOverlay = Focus.Buttons;
 
@@ -141,7 +143,6 @@ namespace YesMusic.Ui
         private readonly List<Button> rightButtons = new List<Button>();  // laid out from the right edge
         private readonly Button playButton;
         private readonly ListPanel panel;
-        private readonly TextLabel captionLabel;
         private readonly List<Chip> chips = new List<Chip>();
         private int chipIndex;
         private VideoDetails details;
@@ -168,7 +169,7 @@ namespace YesMusic.Ui
         private IntPtr player = IntPtr.Zero;
         private bool closing;
         private bool ended;
-        private Timer tick, captionTick;
+        private Timer tick;
         private DateTime chromeUntil;
         private DateTime toastUntil;
         private long pendingSeekMs = -1;   // accumulated target while the user holds Left/Right
@@ -189,12 +190,6 @@ namespace YesMusic.Ui
         private DateTime lastSave;
         private YouTube.WatchSyncSession watchSync;
         private string lastPlayIcon;
-
-        private CaptionChoice captions;    // null: off
-        private List<CaptionCue> cues;
-        private int captionGeneration;
-        private string captionShown = "";
-        private bool captionsAutoPicked;
 
         public VideoItem CurrentItem => item;
         public bool IsPlaying => stats.State == 3;
@@ -372,17 +367,6 @@ namespace YesMusic.Ui
             albumArtContainer.Add(vinylRim);
             chrome.Add(albumArtContainer);
 
-            // Subtitles: under the controls in z-order
-            captionLabel = Widgets.Label("", 40, Theme.Text, ellipsis: false);
-            captionLabel.MultiLine = true;
-            captionLabel.HorizontalAlignment = HorizontalAlignment.Center;
-            captionLabel.ParentOrigin = Tizen.NUI.ParentOrigin.TopLeft;
-            captionLabel.PivotPoint = Tizen.NUI.PivotPoint.BottomCenter;
-            captionLabel.PositionUsesPivotPoint = true;
-            captionLabel.Position = new Position(960, CaptionBottomFree);
-            captionLabel.Hide();
-            Root.Add(captionLabel);
-
             // Title: Bold white centered under Album Art
             titleLabel = Widgets.Label(item.Title, 30, Theme.Text, 940, 46, ellipsis: true);
             titleLabel.HorizontalAlignment = HorizontalAlignment.Center;
@@ -451,11 +435,10 @@ namespace YesMusic.Ui
             repeatBtn.View.Add(repeatOneBadge);
             likeBtn = MakeButton(Action.Like, "thumb_up", afterPlayX + standardSize + gap + smallSize + gap, smallY, smallSize);
 
-            // Secondary Action Pills Row (Video Mode, Lyrics, Quality, Captions, Speed, Audio, Info, Stats)
+            // Secondary Action Pills Row (Video Mode, Lyrics, Quality, Speed, Audio, Info, Stats)
             videoPill = AddSecondaryPill(Action.VideoToggle, "live", T("Video"));
             AddSecondaryPill(Action.Lyrics, "lyrics", T("Lyrics"));
             qualityPill = AddSecondaryPill(Action.Quality, "quality", $"{maxHeight}p");
-            captionsPill = AddSecondaryPill(Action.Captions, "subtitles", T("Captions"));
             speedPill = AddSecondaryPill(Action.Speed, "speed", "1x");
             audioPill = AddSecondaryPill(Action.Audio, "audio_track", T("Audio"));
             audioPill.Available = false;
@@ -515,6 +498,45 @@ namespace YesMusic.Ui
             statsLabel.Position = new Position(60, 60);
             Widgets.SetVisible(statsLabel, app.Config.Player.ShowStats);
             Root.Add(statsLabel);
+
+            kineticLyricsView = new KineticLyricsView();
+            kineticLyricsView.SetPalette(palette.Primary, palette.Secondary);
+            Root.Add(kineticLyricsView);
+
+            // Ultra-minimal top bar shown only in Lyrics Mode (song name + thin progress bar)
+            lyricsMinimalBar = new View
+            {
+                Size = new Size(1920, 56),
+                Position = new Position(0, 0),
+                BackgroundColor = new Color(0.03f, 0.03f, 0.03f, 0.76f),
+            };
+            lyricsMinimalTitle = Widgets.Label(FormatMinimalTitle(), 22, new Color(0.922f, 0.906f, 0.839f, 1f), 1560, 36, ellipsis: true);
+            lyricsMinimalTitle.Position = new Position(40, 8);
+            lyricsMinimalTitle.VerticalAlignment = VerticalAlignment.Center;
+            lyricsMinimalBar.Add(lyricsMinimalTitle);
+
+            lyricsMinimalTime = Widgets.Label("0:00 / 0:00", 18, new Color(0.922f, 0.906f, 0.839f, 0.86f), 270, 36, ellipsis: false);
+            lyricsMinimalTime.Position = new Position(1610, 8);
+            lyricsMinimalTime.HorizontalAlignment = HorizontalAlignment.End;
+            lyricsMinimalTime.VerticalAlignment = VerticalAlignment.Center;
+            lyricsMinimalBar.Add(lyricsMinimalTime);
+
+            lyricsMinimalTrack = new View
+            {
+                Position = new Position(0, 52),
+                Size = new Size(1920, 4),
+                BackgroundColor = new Color(1f, 1f, 1f, 0.16f),
+            };
+            lyricsMinimalFill = new View
+            {
+                Position = new Position(0, 0),
+                Size = new Size(0, 4),
+                BackgroundColor = new Color(0.82f, 0.192f, 0.169f, 0.98f),
+            };
+            lyricsMinimalTrack.Add(lyricsMinimalFill);
+            lyricsMinimalBar.Add(lyricsMinimalTrack);
+            lyricsMinimalBar.Hide();
+            Root.Add(lyricsMinimalBar);
 
             toast = Widgets.Label("", Theme.TitleSize - 2, Theme.Text, 0, 0);
             toast.BackgroundColor = Theme.Panel;
@@ -586,7 +608,7 @@ namespace YesMusic.Ui
                 if (!p.Available) continue;
                 bool f = (focus == Focus.Secondary && i == secondaryIndex);
                 bool active = (p.Action == Action.VideoToggle && videoMode) ||
-                              (p.Action == Action.Captions && captions != null) ||
+                              (p.Action == Action.Lyrics && lyricsMode) ||
                               (p.Action == Action.Stats && statsLabel != null && statsLabel.Visibility);
                 if (f)
                 {
@@ -664,17 +686,15 @@ namespace YesMusic.Ui
                 tick.Tick += (s, e) => UiGuard.Tick("PlayerScreen.OnTick", () => { OnTick(); return true; });
                 tick.Start();
             }
-            if (captionTick == null)
-            {
-                captionTick = new Timer(100);
-                captionTick.Tick += (s, e) => UiGuard.Tick("PlayerScreen.UpdateCaption", () => { UpdateCaption(); return true; });
-                captionTick.Start();
-            }
             if (visualizerTick == null)
             {
                 visualizerTick = new Timer(16); // Smooth ~60 FPS GPU visualizer updates
                 visualizerTick.Tick += (s, e) => UiGuard.Tick("PlayerScreen.OnVisualizerTick", () => { OnVisualizerTick(); return true; });
                 visualizerTick.Start();
+            }
+            if (currentLyrics == null && !lyricsLoading && ParseDurationMs(item?.Duration) > 15000)
+            {
+                UiGuard.Fire("PlayerScreen.LoadLyrics", () => LoadLyricsDataAsync(allowFallback: false));
             }
             if (player == IntPtr.Zero)
             {
@@ -686,6 +706,10 @@ namespace YesMusic.Ui
             {
                 UpdateChrome(DateTime.Now);
                 ApplyViewMode();
+            }
+            if (persistentLyricsMode && App.MinimizedPlayer != this)
+            {
+                EnterLyricsMode();
             }
         }
 
@@ -734,12 +758,14 @@ namespace YesMusic.Ui
 
         private void OnVisualizerTick()
         {
-            if (closing || videoMode || waveVisualizer == null) return;
+            if (closing || (videoMode && !lyricsMode) || waveVisualizer == null) return;
 
             long nowStamp = System.Diagnostics.Stopwatch.GetTimestamp();
-            float dt = lastVisStamp > 0
-                ? (float)Math.Min(3.0, Math.Max(0.25, ((nowStamp - lastVisStamp) * 1000.0 / System.Diagnostics.Stopwatch.Frequency) / 16.667))
-                : 1.0f;
+            double rawDtMs = lastVisStamp > 0
+                ? (nowStamp - lastVisStamp) * 1000.0 / System.Diagnostics.Stopwatch.Frequency
+                : 16.667;
+            float dt = (float)Math.Min(3.0, Math.Max(0.25, rawDtMs / 16.667));
+            float dtSec = (float)Math.Max(0.004, Math.Min(0.050, rawDtMs / 1000.0));
             lastVisStamp = nowStamp;
 
             // Poll player clock every 3 frames (~48ms) and interpolate cleanly to 1ms via Stopwatch
@@ -756,14 +782,42 @@ namespace YesMusic.Ui
             bool isPlaying = (stats.State == 3);
             AudioEnvelope.AudioFrame env = default;
             float bassRaw = 0f, midRaw = 0f, trebleRaw = 0f, overallRaw = 0f;
+            long smoothPosMs = Math.Max(0, visAnchorPosMs >= 0 ? visAnchorPosMs : stats.PositionMs);
 
             if (isPlaying && stats.DurationMs > 0)
             {
                 double elapsedMs = visAnchorTick > 0
                     ? (nowStamp - visAnchorTick) * 1000.0 / System.Diagnostics.Stopwatch.Frequency * sessionSpeed
                     : 0.0;
-                long smoothPosMs = Math.Max(0, (visAnchorPosMs >= 0 ? visAnchorPosMs : stats.PositionMs)
+                smoothPosMs = Math.Max(0, (visAnchorPosMs >= 0 ? visAnchorPosMs : stats.PositionMs)
                     + (long)Math.Min(350.0, Math.Max(0.0, elapsedMs)));
+
+                // Monotonic jitter-free clock for Lyrics Mode (never snaps backward during coarse player steps)
+                if (pendingSeekMs >= 0)
+                {
+                    lyricsClockMs = pendingSeekMs;
+                    lyricsClockPrimed = true;
+                }
+                else
+                {
+                    double stepMs = Math.Min(50.0, Math.Max(1.0, rawDtMs)) * sessionSpeed;
+                    if (!lyricsClockPrimed || Math.Abs(stats.PositionMs - lyricsClockMs) > 850.0)
+                    {
+                        lyricsClockMs = stats.PositionMs;
+                        lyricsClockPrimed = true;
+                    }
+                    else
+                    {
+                        double prevClock = lyricsClockMs;
+                        double adv = lyricsClockMs + stepMs;
+                        double drift = stats.PositionMs - adv;
+                        if (Math.Abs(drift) > 55.0)
+                        {
+                            adv += drift * Math.Min(0.20, dtSec * 3.0);
+                        }
+                        lyricsClockMs = Math.Max(prevClock, adv);
+                    }
+                }
 
                 env = audioEnvelope != null ? audioEnvelope.SampleAt(smoothPosMs) : default;
                 if (env.HasData)
@@ -793,13 +847,21 @@ namespace YesMusic.Ui
                 smoothLoud = TrackEnv(smoothLoud, overallRaw, envAttack, envRelease);
                 smoothPulse += (Math.Max(0f, bassRaw - smoothPulse) - smoothPulse) * Math.Min(1f, 0.34f * dt);
 
-                if (DetectBeat(bassRaw, 0.65f))
+                bool beatHit = DetectBeat(bassRaw, 0.65f);
+                if (beatHit)
                 {
                     beatFlash = 1.0f;
                 }
                 beatFlash *= (float)Math.Pow(0.76, dt); // Crisp beat flash decay
 
                 waveAngle += (0.020f + smoothLoud * 0.060f + smoothPulse * 0.050f) * dt;
+
+                if (lyricsMode && kineticLyricsView != null)
+                {
+                    long lyrTime = Math.Max(0, (long)Math.Round(lyricsClockMs) + lyricsOffsetMs);
+                    kineticLyricsView.UpdateFrame(lyrTime, dtSec, smoothBass, smoothMid, smoothTreble);
+                    return;
+                }
             }
             else
             {
@@ -811,6 +873,13 @@ namespace YesMusic.Ui
                 smoothPulse = LerpTo(smoothPulse, 0f, 0.20f);
                 beatFlash *= 0.75f;
                 waveAngle += 0.008f * dt;
+
+                if (lyricsMode && kineticLyricsView != null)
+                {
+                    long holdMs = pendingSeekMs >= 0 ? pendingSeekMs : (lyricsClockPrimed && stats.PositionMs == 0 ? (long)lyricsClockMs : stats.PositionMs);
+                    kineticLyricsView.UpdateFrame(Math.Max(0, holdMs + lyricsOffsetMs), dtSec, smoothBass, smoothMid, smoothTreble);
+                    return;
+                }
             }
 
             // Asymmetric per-band tracking so 23ms hits aren't swallowed while decay stays liquid
@@ -927,6 +996,15 @@ namespace YesMusic.Ui
             {
                 titleLabel.Text = finalTitle;
             }
+            if (lyricsMinimalTitle != null)
+            {
+                lyricsMinimalTitle.Text = FormatMinimalTitle();
+            }
+            kineticLyricsView?.SetTrackInfo(ActiveSongTitle(), MetaLine(), lyricsLoading);
+            if (!lyricsLoading && (!lyricsFetchedWithInfo || currentLyrics == null))
+            {
+                UiGuard.Fire("PlayerScreen.LoadLyricsAfterInfo", () => LoadLyricsDataAsync(allowFallback: true));
+            }
             metaLabel.Text = MetaLine();
             if (qualityPill != null)
             {
@@ -939,11 +1017,6 @@ namespace YesMusic.Ui
                 LayoutSecondaryPills();
             }
             LayoutBars();
-            if (!captionsAutoPicked)
-            {
-                captionsAutoPicked = true;
-                AutoPickCaptions();
-            }
             if (sessionSpeed != 1.0 && !live)
             {
                 IntPtr p = player;
@@ -965,7 +1038,14 @@ namespace YesMusic.Ui
             try
             {
                 var (nextQueue, lyricsId) = await YouTube.NextMusicAsync(item.Id, item.PlaylistId);
-                if (!string.IsNullOrEmpty(lyricsId)) lyricsBrowseId = lyricsId;
+                if (!string.IsNullOrEmpty(lyricsId))
+                {
+                    lyricsBrowseId = lyricsId;
+                    if (currentLyrics == null && !lyricsLoading)
+                    {
+                        UiGuard.Fire("PlayerScreen.LoadLyricsFromBrowse", () => LoadLyricsDataAsync(allowFallback: true));
+                    }
+                }
                 if (queueItems.Count == 0 && nextQueue != null && nextQueue.Count > 0)
                 {
                     PopulateQueue(nextQueue);
@@ -1347,6 +1427,10 @@ namespace YesMusic.Ui
 
         private void ShowLoading(string text, bool opaque)
         {
+            if (lyricsMode)
+            {
+                return;
+            }
             stateLabel.Text = text;
             stateLabel.Show();
             if (!spinner.Visibility)
@@ -1379,7 +1463,14 @@ namespace YesMusic.Ui
             try
             {
                 var (nextQueue, lyricsId) = await YouTube.NextMusicAsync(item.Id, item.PlaylistId);
-                if (!string.IsNullOrEmpty(lyricsId)) lyricsBrowseId = lyricsId;
+                if (!string.IsNullOrEmpty(lyricsId))
+                {
+                    lyricsBrowseId = lyricsId;
+                    if (currentLyrics == null && !lyricsLoading)
+                    {
+                        UiGuard.Fire("PlayerScreen.LoadLyricsFromBrowse", () => LoadLyricsDataAsync(allowFallback: true));
+                    }
+                }
                 if (queueItems.Count == 0 && nextQueue != null && nextQueue.Count > 0)
                 {
                     PopulateQueue(nextQueue);
@@ -1511,6 +1602,19 @@ namespace YesMusic.Ui
 
         private void ApplyViewMode()
         {
+            if (lyricsMode)
+            {
+                backdrop?.Hide();
+                chrome?.Hide();
+                barA?.Hide();
+                barB?.Hide();
+                if (videoPill != null)
+                {
+                    videoPill.Label.Text = videoMode ? T("Song Mode") : T("Video");
+                }
+                RefreshSecondaryPills();
+                return;
+            }
             if (videoMode)
             {
                 Window.Instance.BackgroundColor = Color.Transparent;
@@ -1591,63 +1695,169 @@ namespace YesMusic.Ui
             UpdateIndicators();
         }
 
-        private void BuildLyricsPanel()
+        private static long ParseDurationMs(string dur)
         {
-            if (lyricsPanel != null) return;
-            lyricsPanel = Widgets.Rounded(Theme.Panel, 800, 960, 28);
-            lyricsPanel.Position = new Position(560, 60);
-            lyricsPanel.Hide();
-            Root.Add(lyricsPanel);
-
-            var lyrHeader = Widgets.Label(T("Lyrics"), 28, Theme.Text, 720, 38);
-            lyrHeader.Position = new Position(40, 24);
-            lyricsPanel.Add(lyrHeader);
-
-            var lyrClip = new View { Position = new Position(40, 80), Size = new Size(720, 840), ClippingMode = ClippingModeType.ClipChildren };
-            lyricsPanel.Add(lyrClip);
-
-            lyricsText = Widgets.Label("", Theme.BodySize + 2, Theme.Text, 720, 0);
-            lyricsText.MultiLine = true;
-            lyricsText.Position = new Position(0, 0);
-            lyrClip.Add(lyricsText);
+            if (string.IsNullOrWhiteSpace(dur)) return 0;
+            var parts = dur.Trim().Split(':');
+            long sec = 0;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (!long.TryParse(parts[i], out long v)) return 0;
+                sec = sec * 60 + v;
+            }
+            return sec * 1000L;
         }
 
-        private async void OpenLyrics()
+        private string ActiveSongTitle()
         {
-            if (string.IsNullOrEmpty(lyricsBrowseId))
+            if (!string.IsNullOrEmpty(info?.Title)) return info.Title;
+            return item?.Title ?? "";
+        }
+
+        private string FormatMinimalTitle()
+        {
+            string t = ActiveSongTitle();
+            string a = MetaLine();
+            if (!string.IsNullOrEmpty(a) && !string.Equals(t, a, StringComparison.OrdinalIgnoreCase))
             {
-                Toast(T("Searching lyrics…"));
-                try
-                {
-                    var (_, lyricsId) = await YouTube.NextMusicAsync(item.Id, item.PlaylistId);
-                    if (!string.IsNullOrEmpty(lyricsId)) lyricsBrowseId = lyricsId;
-                }
-                catch { }
+                return $"{t}   —   {a}";
             }
-            if (string.IsNullOrEmpty(lyricsBrowseId))
+            return t;
+        }
+
+        private async Task LoadLyricsDataAsync(bool allowFallback)
+        {
+            if (closing || item == null || lyricsLoading) return;
+            long dur = stats.DurationMs > 0 ? stats.DurationMs : ParseDurationMs(item.Duration);
+            bool durMismatch = currentLyrics != null && dur > 15000 && currentLyrics.MatchedDurationSec > 0 &&
+                               Math.Abs((dur / 1000.0) - currentLyrics.MatchedDurationSec) > 6.0 &&
+                               Math.Abs(lyricsFetchedDurMs - dur) > 4000;
+            bool hasInfo = player != IntPtr.Zero && info != null &&
+                           (!string.IsNullOrEmpty(info.Title) || (info.Captions != null && info.Captions.Count > 0));
+            bool canUpgrade = hasInfo && !lyricsFetchedWithInfo;
+            if (currentLyrics != null && lyricsLoadedForId == item.Id && !durMismatch && !canUpgrade)
             {
-                Toast(T("Lyrics not available for this track"));
+                kineticLyricsView?.SetLyrics(currentLyrics, false);
                 return;
             }
-            if (lyricsPanel == null) BuildLyricsPanel();
-            if (string.IsNullOrEmpty(loadedLyrics))
+
+            lyricsLoading = true;
+            lyricsFetchedDurMs = dur;
+            if (hasInfo) lyricsFetchedWithInfo = true;
+            kineticLyricsView?.SetTrackInfo(ActiveSongTitle(), MetaLine(), true);
+            try
             {
-                Toast(T("Loading lyrics…"));
-                loadedLyrics = await YouTube.GetLyricsAsync(lyricsBrowseId);
+                string titleOverride = ActiveSongTitle();
+                string artistOverride = !string.IsNullOrEmpty(info?.Author) ? info.Author : MetaLine();
+                var data = await LyricsService.FetchLyricsAsync(
+                    item, dur, allowFallback ? lyricsBrowseId : null,
+                    titleOverride, artistOverride, info?.Captions, bypassCache: canUpgrade,
+                    sponsorSegments: segments);
+                if (closing) return;
+                if (data != null && data.Lines.Count > 0)
+                {
+                    currentLyrics = data;
+                    lyricsLoadedForId = item.Id;
+                    kineticLyricsView?.SetLyrics(currentLyrics, false);
+                }
+                else
+                {
+                    kineticLyricsView?.SetLyrics(null, false);
+                }
             }
-            if (!string.IsNullOrEmpty(loadedLyrics))
+            catch (Exception ex)
             {
-                lyricsText.Text = loadedLyrics;
-                lyricsScroll = 0;
-                lyricsText.PositionY = 0;
-                lyricsPanel.Show();
-                lyricsPanel.RaiseToTop();
-                returnFocusFromOverlay = focus == Focus.Secondary ? Focus.Secondary : Focus.Buttons;
-                focus = Focus.Info;
+                Tizen.Log.Error("YesMusic", "LoadLyricsDataAsync: " + ex.Message);
+                if (!closing) kineticLyricsView?.SetLyrics(null, false);
             }
-            else
+            finally
             {
-                Toast(T("Lyrics not available"));
+                lyricsLoading = false;
+            }
+        }
+
+        private void EnterLyricsMode()
+        {
+            lyricsMode = true;
+            persistentLyricsMode = true;
+
+            HideLoading();
+            backdrop?.Hide();
+            chrome?.Hide();
+            barA?.Hide();
+            barB?.Hide();
+            tooltip?.Hide();
+            statsLabel?.Hide();
+            infoPanel?.Hide();
+            panel?.Hide();
+            Window.Instance.BackgroundColor = Color.Black;
+
+            if (lyricsMinimalTitle != null)
+            {
+                lyricsMinimalTitle.Text = FormatMinimalTitle();
+            }
+
+            kineticLyricsView.ResetStage();
+            kineticLyricsView.SetTrackInfo(ActiveSongTitle(), MetaLine(), lyricsLoading);
+            if (currentLyrics != null)
+            {
+                kineticLyricsView.SetLyrics(currentLyrics, false);
+            }
+            else if (!lyricsLoading)
+            {
+                UiGuard.Fire("PlayerScreen.LoadLyricsEnter", () => LoadLyricsDataAsync(allowFallback: true));
+            }
+
+            kineticLyricsView.Show();
+            kineticLyricsView.RaiseToTop();
+            lyricsClockMs = pendingSeekMs >= 0 ? pendingSeekMs : stats.PositionMs;
+            lyricsClockPrimed = (lyricsClockMs > 0 || stats.State == 3);
+            kineticLyricsView.UpdateFrame((long)Math.Round(lyricsClockMs), 0.016f, smoothBass, smoothMid, smoothTreble);
+            lyricsMinimalBar.Show();
+            lyricsMinimalBar.RaiseToTop();
+            toast?.RaiseToTop();
+            UpdateMinimalBar();
+        }
+
+        private void ExitLyricsMode()
+        {
+            lyricsMode = false;
+            persistentLyricsMode = false;
+
+            kineticLyricsView?.Hide();
+            lyricsMinimalBar?.Hide();
+
+            ApplyViewMode();
+            buttonIndex = buttons.IndexOf(playButton);
+            if (buttonIndex < 0) buttonIndex = 0;
+            ShowChrome(Focus.Secondary);
+            UpdateIndicators();
+        }
+
+        private void UpdateMinimalBar()
+        {
+            if (!lyricsMode || lyricsMinimalBar == null) return;
+            if (lyricsMinimalTitle != null)
+            {
+                lyricsMinimalTitle.Text = FormatMinimalTitle();
+            }
+            if (live)
+            {
+                if (lyricsMinimalFill != null) lyricsMinimalFill.SizeWidth = 1920f;
+                if (lyricsMinimalTime != null) lyricsMinimalTime.Text = stats.State == 4 ? "PAUSED  •  LIVE" : "•  LIVE";
+                return;
+            }
+
+            long pos = pendingSeekMs >= 0 ? pendingSeekMs : stats.PositionMs;
+            long dur = Math.Max(stats.DurationMs, 1);
+            float fillW = (float)(1920.0 * Math.Max(0.0, Math.Min(1.0, pos / (double)dur)));
+            if (lyricsMinimalFill != null) lyricsMinimalFill.SizeWidth = fillW;
+            if (lyricsMinimalTime != null)
+            {
+                string pausedTag = stats.State == 4 ? "PAUSED   " : "";
+                lyricsMinimalTime.Text = stats.DurationMs > 0
+                    ? $"{pausedTag}{Format(pos)} / {Format(stats.DurationMs)}"
+                    : $"{pausedTag}{Format(pos)}";
             }
         }
 
@@ -1668,14 +1878,13 @@ namespace YesMusic.Ui
             {
                 visualizerTick?.Stop();
                 visualizerTick = null;
-                captionTick?.Stop();
-                captionTick = null;
             }
             Window.Instance.BackgroundColor = Color.Black;
         }
 
         public override void OnPause()
         {
+            persistentLyricsMode = false;
             // Leaving the app (Home button...): give the decoder back, return to the previous screen.
             App.Pop();
         }
@@ -1694,7 +1903,6 @@ namespace YesMusic.Ui
             audioEnvelope?.Dispose();
             audioEnvelope = null;
             tick?.Stop();
-            captionTick?.Stop();
             spin.Stop();
             SavePosition();
             Release(player);
@@ -1745,6 +1953,16 @@ namespace YesMusic.Ui
             if (player != IntPtr.Zero)
             {
                 NativeCore.PlayerGetStats(player, out stats);
+                if (stats.DurationMs > 15000 && !lyricsLoading &&
+                    (!lyricsFetchedWithInfo && !string.IsNullOrEmpty(info?.Title) ||
+                     (currentLyrics == null && Math.Abs(lyricsFetchedDurMs - stats.DurationMs) > 4000) ||
+                     (currentLyrics != null &&
+                      currentLyrics.MatchedDurationSec > 0 &&
+                      Math.Abs((stats.DurationMs / 1000.0) - currentLyrics.MatchedDurationSec) > 6.0 &&
+                      Math.Abs(lyricsFetchedDurMs - stats.DurationMs) > 4000)))
+                {
+                    UiGuard.Fire("PlayerScreen.RefreshLyricsForDuration", () => LoadLyricsDataAsync(allowFallback: true));
+                }
                 if (!isMinimized)
                 {
                     if (stats.Reconnecting != 0)
@@ -1779,11 +1997,18 @@ namespace YesMusic.Ui
             {
                 DrawMarks();
                 // Music UI stays visible during playback; auto-hide chrome only in video mode
-                if (videoMode && playbackStarted && stats.State == 3 && now > chromeUntil && focus != Focus.Hidden && focus != Focus.Panel && focus != Focus.Info && focus != Focus.Queue)
+                if (!lyricsMode && videoMode && playbackStarted && stats.State == 3 && now > chromeUntil && focus != Focus.Hidden && focus != Focus.Panel && focus != Focus.Info && focus != Focus.Queue)
                 {
                     HideChrome();
                 }
-                UpdateChrome(now);
+                if (lyricsMode)
+                {
+                    UpdateMinimalBar();
+                }
+                else
+                {
+                    UpdateChrome(now);
+                }
                 if (statsLabel.Visibility && player != IntPtr.Zero)
                 {
                     statsLabel.Text =
@@ -1817,7 +2042,6 @@ namespace YesMusic.Ui
 
         private void OnEnded()
         {
-            captionLabel.Hide();
             bool isMin = (App.MinimizedPlayer == this);
             if (repeatMode == 2) // Repeat One
             {
@@ -1899,177 +2123,6 @@ namespace YesMusic.Ui
             {
                 UpdateTooltip();
             }
-        }
-
-        // ---------------------------------------------------------------- subtitles
-
-        // Turns on the subtitles of the preferred language (Settings), translating another track if allowed.
-        private void AutoPickCaptions()
-        {
-            string lang = App.Config.Player.CaptionLang;
-            if (lang.Length == 0 || info.Captions.Count == 0)
-            {
-                return;
-            }
-            CaptionTrack exact = info.Captions.Find(c => !c.Auto && Languages.Base(c.Lang) == lang)
-                                 ?? info.Captions.Find(c => Languages.Base(c.Lang) == lang);
-            if (exact != null)
-            {
-                SetCaptions(new CaptionChoice { Track = exact }, false);
-                return;
-            }
-            CaptionChoice translated = TranslationChoice(lang);
-            if (App.Config.Player.CaptionTranslate && translated != null)
-            {
-                SetCaptions(translated, false);
-            }
-        }
-
-        // A track YouTube can machine-translate to `lang` (a human-made one when possible).
-        private CaptionChoice TranslationChoice(string lang)
-        {
-            string code = null;
-            foreach (string c in info.Translations.Keys)
-            {
-                if (c == lang || (code == null && Languages.Base(c) == lang))
-                {
-                    code = c;
-                }
-            }
-            CaptionTrack source = info.Captions.Find(c => c.Translatable && !c.Auto) ?? info.Captions.Find(c => c.Translatable);
-            return code != null && source != null ? new CaptionChoice { Track = source, TranslateTo = code } : null;
-        }
-
-        private void SetCaptions(CaptionChoice choice, bool announce)
-        {
-            captions = choice;
-            cues = null;
-            captionShown = "";
-            captionLabel.Hide();
-            int gen = ++captionGeneration;
-            UpdateIndicators();
-            if (choice == null)
-            {
-                if (announce)
-                {
-                    Toast(T("Subtitles off"));
-                }
-                return;
-            }
-            if (announce)
-            {
-                Toast(T("Subtitles: {0}", CaptionName(choice)));
-            }
-            UiGuard.Fire("PlayerScreen.LoadCues", () => LoadCues(choice, gen));
-        }
-
-        private async Task LoadCues(CaptionChoice choice, int gen)
-        {
-            List<CaptionCue> list = await YouTube.Captions(choice.Track.Url, choice.TranslateTo);
-            if (closing || gen != captionGeneration)
-            {
-                return;
-            }
-            if ((list == null || list.Count == 0) && choice.TranslateTo.Length > 0)
-            {
-                // YouTube often refuses translations (HTTP 429): show the source track instead.
-                list = await YouTube.Captions(choice.Track.Url, "");
-                if (closing || gen != captionGeneration)
-                {
-                    return;
-                }
-                if (list != null && list.Count > 0)
-                {
-                    captions = new CaptionChoice { Track = choice.Track };
-                    Toast(T("Translation unavailable: subtitles in {0}", choice.Track.Name));
-                }
-            }
-            if (list == null || list.Count == 0)
-            {
-                Toast(T("Subtitles unavailable"));
-                captions = null;
-                UpdateIndicators();
-                return;
-            }
-            cues = list;
-        }
-
-        private string CaptionName(CaptionChoice c)
-        {
-            if (c.TranslateTo.Length == 0)
-            {
-                return c.Track.Name;
-            }
-            return (info.Translations.TryGetValue(c.TranslateTo, out string name) && name.Length > 0 ? name : Languages.Name(c.TranslateTo))
-                   + " " + T("(auto-translated)");
-        }
-
-        // The lines active at the playback position (speech-recognition tracks overlap: keep the last two).
-        private void UpdateCaption()
-        {
-            if (cues == null || player == IntPtr.Zero || ended || focus == Focus.Info)
-            {
-                if (captionLabel.Visibility)
-                {
-                    captionLabel.Hide();
-                    captionShown = "";
-                }
-                return;
-            }
-            NativeCore.PlayerGetStats(player, out NativeCore.PlayerStats now);
-            long pos = now.PositionMs;
-            var active = new List<string>();
-            foreach (CaptionCue c in cues)
-            {
-                if (c.StartMs > pos)
-                {
-                    break;
-                }
-                if (pos < c.EndMs)
-                {
-                    active.Add(c.Text);
-                }
-            }
-            if (active.Count > 2)
-            {
-                active.RemoveRange(0, active.Count - 2);
-            }
-            string text = active.Count == 0 ? "" : Widgets.Wrap(string.Join("\n", active), 46);
-            if (text != captionShown)
-            {
-                captionShown = text;
-                if (text.Length == 0)
-                {
-                    captionLabel.Hide();
-                }
-                else
-                {
-                    // One space of padding on each line, inside the background.
-                    captionLabel.Text = " " + text.Replace("\n", " \n ") + " ";
-                    ApplyCaptionStyle();
-                    captionLabel.Show();
-                }
-            }
-            captionLabel.PositionY = chrome.Visibility && focus != Focus.Hidden && focus != Focus.Suggestions
-                ? CaptionBottomChrome : CaptionBottomFree;
-        }
-
-        private void ApplyCaptionStyle()
-        {
-            PlayerOptions p = App.Config.Player;
-            float alpha = PlayerOptions.CaptionBackgrounds[p.CaptionBackground];
-            captionLabel.PixelSize = PlayerOptions.CaptionSizes[p.CaptionSize];
-            captionLabel.BackgroundColor = new Color(0.03f, 0.03f, 0.03f, alpha);
-            StyleCaption(captionLabel, alpha);
-        }
-
-        // Without a background the text needs an outline to stay readable on bright pictures.
-        public static void StyleCaption(TextLabel label, float backgroundAlpha)
-        {
-            var outline = new PropertyMap();
-            outline.Add("color", new PropertyValue(Color.Black));
-            outline.Add("width", new PropertyValue(backgroundAlpha < 0.3f ? 3f : 0f));
-            label.Outline = outline;
         }
 
         // ---------------------------------------------------------------- SponsorBlock
@@ -2351,6 +2404,51 @@ namespace YesMusic.Ui
             {
                 return true;   // volume: the TV handles it, the controls stay as they are
             }
+            if (lyricsMode)
+            {
+                if (back)
+                {
+                    ExitLyricsMode();
+                    return true;
+                }
+                if (key == "XF86PlayBack" || key == "XF86AudioPlay" || key == "XF86AudioPause" || key == "Return")
+                {
+                    TogglePause();
+                    UpdateMinimalBar();
+                    return true;
+                }
+                if (key == "XF86AudioNext")
+                {
+                    SkipNext();
+                    return true;
+                }
+                if (key == "XF86AudioPrev")
+                {
+                    SkipPrevious();
+                    return true;
+                }
+                if (key == "Left" || key == "XF86AudioRewind")
+                {
+                    SeekBy(-1);
+                    CommitSeek();
+                    UpdateMinimalBar();
+                    return true;
+                }
+                if (key == "Right" || key == "XF86AudioFastForward")
+                {
+                    SeekBy(1);
+                    CommitSeek();
+                    UpdateMinimalBar();
+                    return true;
+                }
+                if (key == "Up" || key == "Down")
+                {
+                    lyricsOffsetMs = Math.Max(-15000, Math.Min(15000, lyricsOffsetMs + (key == "Up" ? 250 : -250)));
+                    Toast($"Sync: {(lyricsOffsetMs / 1000.0):+0.00;-0.00;0.00}s");
+                    return true;
+                }
+                return true;
+            }
             // Remote play/pause (Samsung sends XF86PlayBack) works whatever has the focus.
             if (key == "XF86PlayBack" || key == "XF86AudioPlay" || key == "XF86AudioPause")
             {
@@ -2394,6 +2492,7 @@ namespace YesMusic.Ui
                 case Focus.Hidden:
                     if (back)
                     {
+                        persistentLyricsMode = false;
                         App.MinimizePlayer(this);
                         return true;
                     }
@@ -2460,6 +2559,7 @@ namespace YesMusic.Ui
                                 HideChrome();
                                 return true;
                             }
+                            persistentLyricsMode = false;
                             App.MinimizePlayer(this);
                             return true;
                     }
@@ -2520,6 +2620,7 @@ namespace YesMusic.Ui
                             {
                                 return false;
                             }
+                            persistentLyricsMode = false;
                             App.MinimizePlayer(this);
                             return true;
                     }
@@ -2573,6 +2674,7 @@ namespace YesMusic.Ui
                                 HideChrome();
                                 return true;
                             }
+                            persistentLyricsMode = false;
                             App.MinimizePlayer(this);
                             return true;
                     }
@@ -2683,7 +2785,7 @@ namespace YesMusic.Ui
                     ToggleVideoMode();
                     break;
                 case Action.Lyrics:
-                    OpenLyrics();
+                    EnterLyricsMode();
                     break;
                 case Action.Skip:
                     if (offered != null && false && false)
@@ -2692,7 +2794,6 @@ namespace YesMusic.Ui
                         buttonIndex = buttons.IndexOf(playButton);
                     }
                     break;
-                case Action.Captions:
                 case Action.Audio:
                 case Action.Speed:
                 case Action.Quality:
@@ -2721,29 +2822,6 @@ namespace YesMusic.Ui
             int width = 560;
             switch (kind)
             {
-                case Action.Captions:
-                    title = T("Subtitles");
-                    width = 680;
-                    items.Add(new ListPanel.Item { Text = T("Off"), Checked = captions == null });
-                    foreach (CaptionTrack c in info.Captions)
-                    {
-                        items.Add(new ListPanel.Item
-                        {
-                            Text = c.Name,
-                            Checked = captions != null && captions.Track == c && captions.TranslateTo.Length == 0,
-                        });
-                    }
-                    CaptionChoice tr = PanelTranslation();
-                    if (tr != null)
-                    {
-                        items.Add(new ListPanel.Item
-                        {
-                            Text = CaptionName(tr),
-                            Detail = T("Translated from: {0}", tr.Track.Name),
-                            Checked = captions != null && captions.TranslateTo == tr.TranslateTo,
-                        });
-                    }
-                    break;
                 case Action.Audio:
                     title = T("Audio track");
                     width = 680;
@@ -2789,18 +2867,6 @@ namespace YesMusic.Ui
             focus = Focus.Panel;
         }
 
-        // The machine-translated entry: to the preferred subtitle language, or the YouTube language, when the
-        // video has no track in it.
-        private CaptionChoice PanelTranslation()
-        {
-            string lang = App.Config.Player.CaptionLang.Length > 0 ? App.Config.Player.CaptionLang : App.Config.Language;
-            if (info.Captions.Exists(c => Languages.Base(c.Lang) == lang))
-            {
-                return null;
-            }
-            return TranslationChoice(lang);
-        }
-
         private void PanelKey(string key)
         {
             switch (key)
@@ -2827,29 +2893,6 @@ namespace YesMusic.Ui
             PlayerOptions p = App.Config.Player;
             switch (panelKind)
             {
-                case Action.Captions:
-                    if (i == 0)
-                    {
-                        SetCaptions(null, true);
-                        p.CaptionLang = "";
-                    }
-                    else if (i <= info.Captions.Count)
-                    {
-                        CaptionTrack c = info.Captions[i - 1];
-                        SetCaptions(new CaptionChoice { Track = c }, true);
-                        p.CaptionLang = Languages.Base(c.Lang);
-                    }
-                    else
-                    {
-                        CaptionChoice tr = PanelTranslation();
-                        if (tr != null)
-                        {
-                            SetCaptions(tr, true);
-                            p.CaptionLang = Languages.Base(tr.TranslateTo);
-                        }
-                    }
-                    App.Config.Save();   // the choice becomes the default for the next videos
-                    break;
                 case Action.Audio:
                     AudioTrack a = info.AudioTracks[i];
                     if (a.Id != info.AudioTrack)
@@ -2924,29 +2967,6 @@ namespace YesMusic.Ui
 
         private void InfoKey(string key)
         {
-            if (lyricsPanel != null && lyricsPanel.Visibility)
-            {
-                switch (key)
-                {
-                    case "Up":
-                    case "Down":
-                        float height = EstimateTextHeight(lyricsText.Text, 720, Theme.BodySize + 2);
-                        float min = Math.Min(0, 800 - height);
-                        lyricsScroll = Math.Max(min, Math.Min(0, lyricsScroll + (key == "Up" ? 180 : -180)));
-                        lyricsText.PositionY = lyricsScroll;
-                        break;
-                    case "Return":
-                    case "XF86Back":
-                    case "Escape":
-                    case "Left":
-                        lyricsPanel.Hide();
-                        focus = returnFocusFromOverlay;
-                        ShowChrome(Focus.Hidden);
-                        break;
-                }
-                return;
-            }
-
             switch (key)
             {
                 case "Up":
@@ -3166,6 +3186,8 @@ namespace YesMusic.Ui
             {
                 return;
             }
+            lyricsClockMs = target;
+            lyricsClockPrimed = true;
             noSkipUntil = DateTime.Now.AddSeconds(1.5);
             IntPtr p = player;
             if (p != IntPtr.Zero)

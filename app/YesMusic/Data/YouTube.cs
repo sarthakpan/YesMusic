@@ -1636,30 +1636,34 @@ namespace YesMusic.Data
             bool hasAlbumPrefix = artist.StartsWith("Album \u2022", StringComparison.OrdinalIgnoreCase) ||
                                   artist.StartsWith("Album •", StringComparison.OrdinalIgnoreCase);
 
-            bool isChannel = browsePageType == "MUSIC_PAGE_TYPE_ARTIST" ||
-                             browsePageType == "MUSIC_PAGE_TYPE_USER_CHANNEL" ||
-                             (!string.IsNullOrEmpty(plId) && plId.StartsWith("UC")) ||
-                             hasChannelPrefix;
+            bool isTrackItem = !string.IsNullOrEmpty(vid) && Json.Obj(r, "playlistItemData") != null;
+            bool hasBrowse = Json.Obj(nav, "browseEndpoint") != null;
 
-            bool isEpisode = !isChannel && (browsePageType == "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE" ||
-                                           videoType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE" ||
-                                           Json.Obj(obj, "musicMultiRowListItemRenderer") != null ||
-                                           (!string.IsNullOrEmpty(plId) && plId.StartsWith("MPED")) ||
-                                           hasEpisodePrefix);
+            bool isChannel = !isTrackItem && (browsePageType == "MUSIC_PAGE_TYPE_ARTIST" ||
+                                              browsePageType == "MUSIC_PAGE_TYPE_USER_CHANNEL" ||
+                                              ((hasBrowse || string.IsNullOrEmpty(vid)) && !string.IsNullOrEmpty(plId) && plId.StartsWith("UC")) ||
+                                              hasChannelPrefix);
 
-            bool isPodcast = !isChannel && !isEpisode && (browsePageType == "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE" ||
-                                                        (!string.IsNullOrEmpty(plId) && plId.StartsWith("MPSP")) ||
-                                                        hasPodcastPrefix);
+            bool isEpisode = !isTrackItem && !isChannel && (browsePageType == "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE" ||
+                                                            videoType == "MUSIC_VIDEO_TYPE_PODCAST_EPISODE" ||
+                                                            Json.Obj(obj, "musicMultiRowListItemRenderer") != null ||
+                                                            (!string.IsNullOrEmpty(plId) && plId.StartsWith("MPED")) ||
+                                                            hasEpisodePrefix);
 
-            bool isAlbum = !isChannel && !isEpisode && !isPodcast && (browsePageType == "MUSIC_PAGE_TYPE_ALBUM" ||
-                                                                    (!string.IsNullOrEmpty(plId) && (plId.StartsWith("MPREb_") || plId.StartsWith("OLAK"))) ||
-                                                                    hasAlbumPrefix);
+            bool isPodcast = !isTrackItem && !isChannel && !isEpisode && (browsePageType == "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE" ||
+                                                                          (!string.IsNullOrEmpty(plId) && plId.StartsWith("MPSP")) ||
+                                                                          hasPodcastPrefix);
 
-            bool isPlaylist = !isChannel && !isEpisode && !isPodcast && !isAlbum &&
+            bool isAlbum = !isTrackItem && !isChannel && !isEpisode && !isPodcast &&
+                           (browsePageType == "MUSIC_PAGE_TYPE_ALBUM" ||
+                            hasAlbumPrefix ||
+                            ((hasBrowse || string.IsNullOrEmpty(vid)) && !string.IsNullOrEmpty(plId) && (plId.StartsWith("MPREb_") || plId.StartsWith("OLAK"))));
+
+            bool isPlaylist = !isTrackItem && !isChannel && !isEpisode && !isPodcast && !isAlbum &&
                               (browsePageType == "MUSIC_PAGE_TYPE_PLAYLIST" ||
                                string.IsNullOrEmpty(vid) ||
                                hasPlaylistPrefix ||
-                               (!string.IsNullOrEmpty(plId) && (plId.StartsWith("PL") || plId.StartsWith("VL") || plId.StartsWith("RDCLAK") || plId.StartsWith("FE"))));
+                               (hasBrowse && !string.IsNullOrEmpty(plId) && (plId.StartsWith("PL") || plId.StartsWith("VL") || plId.StartsWith("RDCLAK") || plId.StartsWith("FE"))));
 
             string kind = isChannel ? "channel"
                         : isEpisode ? "episode"

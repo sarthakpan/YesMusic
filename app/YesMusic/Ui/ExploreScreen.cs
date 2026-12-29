@@ -15,6 +15,7 @@ namespace YesMusic.Ui
 
         private bool inTopNav = false;
         private bool inMiniDock = false;
+        private bool miniReturnTopNav = false;
 
         public ExploreScreen(App app) : base(app)
         {
@@ -61,9 +62,20 @@ namespace YesMusic.Ui
         public override bool OnKey(string key)
         {
             // Global Remote Media Keys
-            if (key == "MediaPlayPause" || key == "Play" || key == "Pause" || key == "XF86AudioPlay" || key == "XF86AudioPause")
+            if (MiniPlayerDock.IsPlayPauseKey(key))
             {
-                App.MinimizedPlayer?.TogglePlayPause();
+                if (!inMiniDock)
+                {
+                    if (miniDock != null && miniDock.Visibility)
+                    {
+                        miniReturnTopNav = inTopNav;
+                        inTopNav = false;
+                        inMiniDock = true;
+                        UpdateFocus();
+                    }
+                    return true;
+                }
+                miniDock?.HandleKey(key);
                 SyncMiniPlayer();
                 return true;
             }
@@ -84,19 +96,16 @@ namespace YesMusic.Ui
 
             if (inMiniDock)
             {
-                if (key == "Up")
+                if (key == "Up" || back)
                 {
                     inMiniDock = false;
+                    miniDock?.SetFocused(false);
+                    inTopNav = miniReturnTopNav;
+                    miniReturnTopNav = false;
                     UpdateFocus();
                     return true;
                 }
                 if (miniDock.HandleKey(key)) return true;
-                if (back)
-                {
-                    inMiniDock = false;
-                    UpdateFocus();
-                    return true;
-                }
                 return true;
             }
 

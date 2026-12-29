@@ -57,6 +57,7 @@ namespace YesMusic.Ui
 
         private string query = "";
         private NavZone zone = NavZone.Keyboard;
+        private NavZone zoneBeforeMini = NavZone.Keyboard;
         private int keyR = 1, keyC = 0; // starts on 'Q' (or row 0 '1')
         private int suggIdx = 0;
         private int genreIdx = 0;
@@ -383,9 +384,19 @@ namespace YesMusic.Ui
         public override bool OnKey(string key)
         {
             // Global Remote Media Keys
-            if (key == "MediaPlayPause" || key == "Play" || key == "Pause" || key == "XF86AudioPlay" || key == "XF86AudioPause")
+            if (MiniPlayerDock.IsPlayPauseKey(key))
             {
-                App.MinimizedPlayer?.TogglePlayPause();
+                if (zone != NavZone.MiniPlayer)
+                {
+                    if (miniDock != null && miniDock.Visibility)
+                    {
+                        zoneBeforeMini = zone;
+                        zone = NavZone.MiniPlayer;
+                        UpdateFocusVisuals();
+                    }
+                    return true;
+                }
+                miniDock?.HandleKey(key);
                 SyncMiniPlayer();
                 return true;
             }
@@ -394,6 +405,13 @@ namespace YesMusic.Ui
 
             if (back)
             {
+                if (zone == NavZone.MiniPlayer)
+                {
+                    zone = zoneBeforeMini;
+                    miniDock?.SetFocused(false);
+                    UpdateFocusVisuals();
+                    return true;
+                }
                 if (zone == NavZone.Results)
                 {
                     zone = NavZone.Keyboard;
@@ -429,15 +447,8 @@ namespace YesMusic.Ui
             {
                 if (key == "Up")
                 {
-                    if (resultsRow != null && resultsHost.Visibility)
-                    {
-                        zone = NavZone.Results;
-                        resultsRow.SetFocused(true);
-                    }
-                    else
-                    {
-                        zone = NavZone.Keyboard;
-                    }
+                    zone = zoneBeforeMini;
+                    miniDock?.SetFocused(false);
                     UpdateFocusVisuals();
                     return true;
                 }
@@ -463,6 +474,7 @@ namespace YesMusic.Ui
                     case "Down":
                         if (miniDock.Visibility)
                         {
+                            zoneBeforeMini = zone;
                             zone = NavZone.MiniPlayer;
                             resultsRow.SetFocused(false);
                             UpdateFocusVisuals();
@@ -552,6 +564,7 @@ namespace YesMusic.Ui
                         }
                         if (miniDock.Visibility)
                         {
+                            zoneBeforeMini = zone;
                             zone = NavZone.MiniPlayer;
                             UpdateFocusVisuals();
                             return true;
@@ -582,6 +595,7 @@ namespace YesMusic.Ui
                         }
                         if (miniDock.Visibility)
                         {
+                            zoneBeforeMini = zone;
                             zone = NavZone.MiniPlayer;
                             UpdateFocusVisuals();
                             return true;
@@ -741,6 +755,7 @@ namespace YesMusic.Ui
         {
             topNav.SetFocused(zone == NavZone.TopNav);
             miniDock.SetFocused(zone == NavZone.MiniPlayer);
+            resultsRow?.SetFocused(zone == NavZone.Results);
 
             for (int r = 0; r < keyViews.Count; r++)
             {

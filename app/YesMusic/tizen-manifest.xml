@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest package="org.yesmusic.app" version="1.0.4" api-version="6" xmlns="http://tizen.org/ns/packages">
+<manifest package="org.yesmusic.app" version="1.0.5" api-version="6" xmlns="http://tizen.org/ns/packages">
   <profile name="tv" />
   <ui-application appid="org.yesmusic.app" exec="YesMusic.dll" type="dotnet" multiple="false" nodisplay="false" taskmanage="true" launch_mode="single">
     <label>YesMusic</label>
