@@ -5,9 +5,14 @@
     <TargetFramework>tizen80</TargetFramework>
     <AssemblyName>YesMusic</AssemblyName>
     <RootNamespace>YesMusic</RootNamespace>
-    <Version>1.0.5</Version>
+    <Version>1.0.6</Version>
     <TizenNetPackageVersion>8.0.0.15631</TizenNetPackageVersion>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
+
+  <ItemGroup>
+    <TizenTpkFiles Include="..\..\LICENSE" TizenTpkSubDir="" TizenTpkFileName="LICENSE" />
+    <TizenTpkFiles Include="..\..\THIRD_PARTY_NOTICES.md" TizenTpkSubDir="" TizenTpkFileName="THIRD_PARTY_NOTICES.md" />
+  </ItemGroup>
 
 </Project>
