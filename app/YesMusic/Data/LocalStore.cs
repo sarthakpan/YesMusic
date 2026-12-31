@@ -156,6 +156,39 @@ namespace YesMusic.Data
             WriteJson("history.json", new Dictionary<string, object> { ["items"] = ItemsJson(list) });
         }
 
+        // ---- recent search queries ----
+
+        public static List<string> LoadRecentSearches()
+        {
+            var result = new List<string>();
+            object root = ReadJson("recent_searches.json");
+            var arr = Json.Arr(root, "queries");
+            if (arr != null)
+            {
+                foreach (object o in arr)
+                {
+                    if (o is string s && !string.IsNullOrWhiteSpace(s))
+                    {
+                        result.Add(s);
+                    }
+                }
+            }
+            return result;
+        }
+
+        public static void SaveRecentSearch(string query)
+        {
+            if (string.IsNullOrWhiteSpace(query)) return;
+            string q = query.Trim();
+            var list = LoadRecentSearches();
+            list.RemoveAll(x => string.Equals(x, q, StringComparison.OrdinalIgnoreCase));
+            list.Insert(0, q);
+            if (list.Count > 20) list.RemoveRange(20, list.Count - 20);
+            var arr = new List<object>();
+            foreach (string s in list) arr.Add(s);
+            WriteJson("recent_searches.json", new Dictionary<string, object> { ["queries"] = arr });
+        }
+
         private static object ReadJson(string name)
         {
             try

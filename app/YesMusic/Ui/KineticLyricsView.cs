@@ -100,23 +100,243 @@ namespace YesMusic.Ui
                 StampBg = new Color(0.68f, 0.34f, 0.98f, 1f),
                 StampFg = new Color(1.00f, 1.00f, 1.00f, 1f),
             },
+            // 5: Electric Cobalt & Volt Lime
+            new StudioPalette
+            {
+                Bg = new Color(0.012f, 0.024f, 0.064f, 1f),
+                Hero = new Color(0.28f, 0.64f, 1.00f, 1f),
+                Secondary = new Color(0.82f, 1.00f, 0.16f, 1f),
+                Tertiary = new Color(1.00f, 0.42f, 0.24f, 1f),
+                Subdued = new Color(0.40f, 0.48f, 0.64f, 1f),
+                Body = new Color(0.95f, 0.98f, 1.00f, 1f),
+                StampBg = new Color(0.80f, 0.98f, 0.18f, 1f),
+                StampFg = new Color(0.03f, 0.05f, 0.08f, 1f),
+            },
+            // 6: Rose Gold & Velvet Noir
+            new StudioPalette
+            {
+                Bg = new Color(0.044f, 0.016f, 0.026f, 1f),
+                Hero = new Color(1.00f, 0.56f, 0.66f, 1f),
+                Secondary = new Color(1.00f, 0.82f, 0.58f, 1f),
+                Tertiary = new Color(0.76f, 0.48f, 0.98f, 1f),
+                Subdued = new Color(0.56f, 0.42f, 0.46f, 1f),
+                Body = new Color(1.00f, 0.94f, 0.94f, 1f),
+                StampBg = new Color(1.00f, 0.52f, 0.62f, 1f),
+                StampFg = new Color(0.05f, 0.02f, 0.03f, 1f),
+            },
+            // 7: Arctic Ice & Crimson Punch
+            new StudioPalette
+            {
+                Bg = new Color(0.014f, 0.028f, 0.040f, 1f),
+                Hero = new Color(0.46f, 0.92f, 1.00f, 1f),
+                Secondary = new Color(1.00f, 0.22f, 0.34f, 1f),
+                Tertiary = new Color(0.88f, 0.96f, 1.00f, 1f),
+                Subdued = new Color(0.42f, 0.54f, 0.60f, 1f),
+                Body = new Color(0.95f, 0.99f, 1.00f, 1f),
+                StampBg = new Color(1.00f, 0.20f, 0.32f, 1f),
+                StampFg = new Color(1.00f, 1.00f, 1.00f, 1f),
+            },
+            // 8: Retro Arcade Amber & Teal
+            new StudioPalette
+            {
+                Bg = new Color(0.028f, 0.020f, 0.010f, 1f),
+                Hero = new Color(1.00f, 0.72f, 0.10f, 1f),
+                Secondary = new Color(0.10f, 0.88f, 0.82f, 1f),
+                Tertiary = new Color(1.00f, 0.32f, 0.24f, 1f),
+                Subdued = new Color(0.54f, 0.46f, 0.34f, 1f),
+                Body = new Color(1.00f, 0.96f, 0.84f, 1f),
+                StampBg = new Color(0.10f, 0.86f, 0.80f, 1f),
+                StampFg = new Color(0.02f, 0.05f, 0.05f, 1f),
+            },
+            // 9: Editorial Ink & Vermilion
+            new StudioPalette
+            {
+                Bg = new Color(0.026f, 0.024f, 0.022f, 1f),
+                Hero = new Color(1.00f, 0.28f, 0.16f, 1f),
+                Secondary = new Color(0.96f, 0.92f, 0.80f, 1f),
+                Tertiary = new Color(0.40f, 0.78f, 1.00f, 1f),
+                Subdued = new Color(0.46f, 0.44f, 0.40f, 1f),
+                Body = new Color(0.98f, 0.97f, 0.94f, 1f),
+                StampBg = new Color(0.98f, 0.26f, 0.14f, 1f),
+                StampFg = new Color(1.00f, 1.00f, 1.00f, 1f),
+            },
+            // 10: Midnight Indigo & Coral Peach
+            new StudioPalette
+            {
+                Bg = new Color(0.016f, 0.016f, 0.054f, 1f),
+                Hero = new Color(1.00f, 0.54f, 0.38f, 1f),
+                Secondary = new Color(0.56f, 0.72f, 1.00f, 1f),
+                Tertiary = new Color(1.00f, 0.84f, 0.48f, 1f),
+                Subdued = new Color(0.42f, 0.44f, 0.62f, 1f),
+                Body = new Color(0.96f, 0.95f, 1.00f, 1f),
+                StampBg = new Color(1.00f, 0.50f, 0.34f, 1f),
+                StampFg = new Color(0.04f, 0.02f, 0.02f, 1f),
+            },
+            // 11: Toxic Orchid & Laser Mint
+            new StudioPalette
+            {
+                Bg = new Color(0.030f, 0.012f, 0.040f, 1f),
+                Hero = new Color(0.96f, 0.24f, 0.94f, 1f),
+                Secondary = new Color(0.32f, 1.00f, 0.64f, 1f),
+                Tertiary = new Color(1.00f, 0.88f, 0.28f, 1f),
+                Subdued = new Color(0.50f, 0.38f, 0.54f, 1f),
+                Body = new Color(0.98f, 0.94f, 1.00f, 1f),
+                StampBg = new Color(0.30f, 0.98f, 0.62f, 1f),
+                StampFg = new Color(0.02f, 0.06f, 0.04f, 1f),
+            },
         };
 
-        private enum KineticScene
+        private enum LayoutKind
         {
-            HeavyScaleSlam,
+            PosterGrid,
             SplitOpposing,
             CenteredHeroSandwich,
-            CameraWhip90,
             BentoVertical90,
-            DiagonalCascade,
-            BaselineMaskRise,
-            ChromaticEchoDrop,
-            InvertedPillBlocks,
-            ElasticWaveBounce,
-            TrackStretchRibbon,
-            CameraZoomPull
+            BentoRight90,
+            DiagonalDown,
+            DiagonalUp,
+            ZigZagCascade,
+            ArchCrown,
+            ValleyBowl,
+            DualCornerSpread,
+            HeadlineSubdeck
         }
+
+        private enum MotionKind
+        {
+            SlamZ,
+            DropTop,
+            RiseBaseline,
+            CrushSquash,
+            RibbonStretch,
+            ElasticAlternating,
+            WhipHorizontal,
+            RadialBurst,
+            SwivelFlip,
+            PrismGhostSplit,
+            TypeHammer,
+            DreamyFloat
+        }
+
+        private enum CamKind
+        {
+            Level,
+            Whip90CW,
+            Whip90CCW,
+            WhipPanLeft,
+            WhipPanRight,
+            DollyZoomPull,
+            DollyPushIn,
+            DutchTiltRoll,
+            OrbitalArc,
+            ElevatorDrop
+        }
+
+        private enum StampKind
+        {
+            None,
+            AlternatingPills,
+            HeroOnlyStamp,
+            CheckerboardInverted
+        }
+
+        private readonly struct SceneSpec
+        {
+            public readonly string Name;
+            public readonly LayoutKind Layout;
+            public readonly MotionKind Motion;
+            public readonly CamKind Camera;
+            public readonly StampKind Stamp;
+            public readonly bool Progressive;
+            public readonly bool ShowRules;
+            public readonly int MinWords;
+            public readonly int MaxWords;
+
+            public SceneSpec(string name, LayoutKind layout, MotionKind motion, CamKind camera,
+                             StampKind stamp, bool progressive, bool showRules, int minW = 1, int maxW = 16)
+            {
+                Name = name;
+                Layout = layout;
+                Motion = motion;
+                Camera = camera;
+                Stamp = stamp;
+                Progressive = progressive;
+                ShowRules = showRules;
+                MinWords = minW;
+                MaxWords = maxW;
+            }
+        }
+
+        // 54 distinct kinetic typography choreographies combining 12 topologies, 12 spring kinematics,
+        // 10 camera movements, and 4 ink/stamp treatments.
+        private static readonly SceneSpec[] SceneCatalog =
+        {
+            // Family 1: Slam & Impact Cinema (0-8)
+            new SceneSpec("HeavyScaleSlam",      LayoutKind.PosterGrid,           MotionKind.SlamZ,              CamKind.DutchTiltRoll, StampKind.None,                 false, false),
+            new SceneSpec("ThunderDropSlam",     LayoutKind.HeadlineSubdeck,      MotionKind.DropTop,            CamKind.ElevatorDrop,  StampKind.HeroOnlyStamp,        false, true,  2, 12),
+            new SceneSpec("AnvilCrushSquash",    LayoutKind.PosterGrid,           MotionKind.CrushSquash,        CamKind.DollyPushIn,   StampKind.None,                 false, false),
+            new SceneSpec("ZoomPunchBurst",      LayoutKind.CenteredHeroSandwich, MotionKind.RadialBurst,        CamKind.DollyZoomPull, StampKind.HeroOnlyStamp,        true,  false, 3, 9),
+            new SceneSpec("ShockwaveExpand",     LayoutKind.PosterGrid,           MotionKind.RadialBurst,        CamKind.Level,         StampKind.None,                 false, true),
+            new SceneSpec("PistonHammer",        LayoutKind.DiagonalDown,         MotionKind.DropTop,            CamKind.DutchTiltRoll, StampKind.HeroOnlyStamp,        false, false, 3, 7),
+            new SceneSpec("BillboardFlash",      LayoutKind.DualCornerSpread,     MotionKind.SlamZ,              CamKind.WhipPanRight,  StampKind.AlternatingPills,     false, true,  2, 8),
+            new SceneSpec("GavelStrike",         LayoutKind.BentoVertical90,      MotionKind.SwivelFlip,         CamKind.Level,         StampKind.HeroOnlyStamp,        false, true,  3, 6),
+            new SceneSpec("ApexKnockout",        LayoutKind.HeadlineSubdeck,      MotionKind.SlamZ,              CamKind.DollyZoomPull, StampKind.CheckerboardInverted, false, true,  2, 10),
+
+            // Family 2: Camera & Spatial Whips (9-17)
+            new SceneSpec("CameraWhip90",        LayoutKind.PosterGrid,           MotionKind.RiseBaseline,       CamKind.Whip90CW,      StampKind.None,                 false, false),
+            new SceneSpec("WhipPanLeft",         LayoutKind.SplitOpposing,        MotionKind.WhipHorizontal,     CamKind.WhipPanLeft,   StampKind.None,                 true,  false, 2, 8),
+            new SceneSpec("WhipPanRight",        LayoutKind.SplitOpposing,        MotionKind.WhipHorizontal,     CamKind.WhipPanRight,  StampKind.HeroOnlyStamp,        false, true,  2, 8),
+            new SceneSpec("DutchRollSweep",      LayoutKind.DiagonalUp,           MotionKind.SwivelFlip,         CamKind.DutchTiltRoll, StampKind.None,                 true,  false, 3, 7),
+            new SceneSpec("CameraZoomPull",      LayoutKind.PosterGrid,           MotionKind.DropTop,            CamKind.DollyZoomPull, StampKind.None,                 true,  false),
+            new SceneSpec("CameraDollyPush",     LayoutKind.CenteredHeroSandwich, MotionKind.DreamyFloat,        CamKind.DollyPushIn,   StampKind.None,                 true,  false, 3, 9),
+            new SceneSpec("OrbitalSwingArc",     LayoutKind.ArchCrown,            MotionKind.ElasticAlternating, CamKind.OrbitalArc,    StampKind.None,                 true,  false, 3, 8),
+            new SceneSpec("ElevatorDropCut",     LayoutKind.ZigZagCascade,        MotionKind.DropTop,            CamKind.ElevatorDrop,  StampKind.None,                 false, true,  3, 7),
+            new SceneSpec("TiltShiftFlip",       LayoutKind.BentoRight90,         MotionKind.SwivelFlip,         CamKind.Whip90CCW,     StampKind.None,                 false, true,  3, 6),
+
+            // Family 3: Editorial Stamps & Bento Grids (18-26)
+            new SceneSpec("BentoVertical90",     LayoutKind.BentoVertical90,      MotionKind.WhipHorizontal,     CamKind.DutchTiltRoll, StampKind.HeroOnlyStamp,        false, true,  3, 6),
+            new SceneSpec("BentoRight90",        LayoutKind.BentoRight90,         MotionKind.RiseBaseline,       CamKind.Level,         StampKind.HeroOnlyStamp,        false, true,  3, 6),
+            new SceneSpec("InvertedPillBlocks",  LayoutKind.PosterGrid,           MotionKind.TypeHammer,         CamKind.Level,         StampKind.AlternatingPills,     false, true),
+            new SceneSpec("SwissPosterGrid",     LayoutKind.PosterGrid,           MotionKind.RiseBaseline,       CamKind.DollyZoomPull, StampKind.CheckerboardInverted, false, true),
+            new SceneSpec("HeadlineStampBar",    LayoutKind.HeadlineSubdeck,      MotionKind.RibbonStretch,      CamKind.Level,         StampKind.HeroOnlyStamp,        false, true,  2, 12),
+            new SceneSpec("CheckeredStamps",     LayoutKind.ZigZagCascade,        MotionKind.TypeHammer,         CamKind.DutchTiltRoll, StampKind.CheckerboardInverted, false, false, 3, 7),
+            new SceneSpec("TypeBlockDrop",       LayoutKind.DualCornerSpread,     MotionKind.TypeHammer,         CamKind.ElevatorDrop,  StampKind.AlternatingPills,     false, true,  2, 8),
+            new SceneSpec("EditorialSlice",      LayoutKind.SplitOpposing,        MotionKind.RibbonStretch,      CamKind.WhipPanLeft,   StampKind.HeroOnlyStamp,        true,  true,  2, 8),
+            new SceneSpec("BrutalistCorner",     LayoutKind.DualCornerSpread,     MotionKind.CrushSquash,        CamKind.DollyPushIn,   StampKind.HeroOnlyStamp,        false, true,  2, 8),
+
+            // Family 4: Elastic, Wave & Organic Grooves (27-35)
+            new SceneSpec("ElasticWaveBounce",   LayoutKind.PosterGrid,           MotionKind.ElasticAlternating, CamKind.Level,         StampKind.None,                 true,  false),
+            new SceneSpec("SineSerpentGlide",    LayoutKind.ZigZagCascade,        MotionKind.ElasticAlternating, CamKind.OrbitalArc,    StampKind.None,                 true,  false, 3, 7),
+            new SceneSpec("TrampolineHop",       LayoutKind.ArchCrown,            MotionKind.ElasticAlternating, CamKind.DollyPushIn,   StampKind.HeroOnlyStamp,        true,  false, 3, 8),
+            new SceneSpec("AccordionSqueeze",    LayoutKind.PosterGrid,           MotionKind.RibbonStretch,      CamKind.Level,         StampKind.None,                 false, false),
+            new SceneSpec("JellyStretchTall",    LayoutKind.HeadlineSubdeck,      MotionKind.CrushSquash,        CamKind.Level,         StampKind.None,                 true,  false, 2, 12),
+            new SceneSpec("ValleyRipple",        LayoutKind.ValleyBowl,           MotionKind.ElasticAlternating, CamKind.OrbitalArc,    StampKind.None,                 true,  false, 3, 8),
+            new SceneSpec("PendulumSwing",       LayoutKind.ZigZagCascade,        MotionKind.SwivelFlip,         CamKind.OrbitalArc,    StampKind.None,                 false, false, 3, 7),
+            new SceneSpec("BreathDriftFloat",    LayoutKind.CenteredHeroSandwich, MotionKind.DreamyFloat,        CamKind.Level,         StampKind.None,                 true,  false, 3, 9),
+            new SceneSpec("HeartbeatPulse",      LayoutKind.CenteredHeroSandwich, MotionKind.CrushSquash,        CamKind.DollyPushIn,   StampKind.HeroOnlyStamp,        true,  false, 3, 9),
+
+            // Family 5: Chromatic, Ghost & Glitch Kinetics (36-44)
+            new SceneSpec("ChromaticEchoDrop",   LayoutKind.PosterGrid,           MotionKind.PrismGhostSplit,    CamKind.DutchTiltRoll, StampKind.None,                 false, false),
+            new SceneSpec("PrismSplitHoriz",     LayoutKind.SplitOpposing,        MotionKind.PrismGhostSplit,    CamKind.WhipPanRight,  StampKind.None,                 true,  false, 2, 8),
+            new SceneSpec("NeonFlickerSnap",     LayoutKind.HeadlineSubdeck,      MotionKind.PrismGhostSplit,    CamKind.DollyZoomPull, StampKind.None,                 true,  true,  2, 12),
+            new SceneSpec("VHSJitterSlice",      LayoutKind.SplitOpposing,        MotionKind.WhipHorizontal,     CamKind.DutchTiltRoll, StampKind.CheckerboardInverted, false, true,  2, 8),
+            new SceneSpec("GhostShadowChase",    LayoutKind.DiagonalUp,           MotionKind.PrismGhostSplit,    CamKind.OrbitalArc,    StampKind.None,                 true,  false, 3, 7),
+            new SceneSpec("LaserScanWipe",       LayoutKind.PosterGrid,           MotionKind.RibbonStretch,      CamKind.WhipPanLeft,   StampKind.None,                 false, true),
+            new SceneSpec("MirrorInvertFlash",   LayoutKind.DualCornerSpread,     MotionKind.PrismGhostSplit,    CamKind.Whip90CW,      StampKind.AlternatingPills,     false, false, 2, 8),
+            new SceneSpec("StrobePunchMono",     LayoutKind.BentoVertical90,      MotionKind.SlamZ,              CamKind.DollyPushIn,   StampKind.CheckerboardInverted, false, true,  3, 6),
+            new SceneSpec("AfterimageTrail",     LayoutKind.ArchCrown,            MotionKind.PrismGhostSplit,    CamKind.Level,         StampKind.None,                 true,  false, 3, 8),
+
+            // Family 6: Progressive Vocal Choreography & Type Motion (45-53)
+            new SceneSpec("TrackStretchRibbon",  LayoutKind.PosterGrid,           MotionKind.RibbonStretch,      CamKind.Level,         StampKind.None,                 false, true),
+            new SceneSpec("BaselineMaskRise",    LayoutKind.PosterGrid,           MotionKind.RiseBaseline,       CamKind.Level,         StampKind.None,                 true,  true),
+            new SceneSpec("CeilingCurtainDrop",  LayoutKind.PosterGrid,           MotionKind.DropTop,            CamKind.ElevatorDrop,  StampKind.None,                 true,  false),
+            new SceneSpec("DiagonalCascade",     LayoutKind.DiagonalDown,         MotionKind.SwivelFlip,         CamKind.DutchTiltRoll, StampKind.None,                 true,  false, 3, 7),
+            new SceneSpec("RisingStaircase",     LayoutKind.DiagonalUp,           MotionKind.RiseBaseline,       CamKind.OrbitalArc,    StampKind.None,                 true,  false, 3, 7),
+            new SceneSpec("SplitOpposing",       LayoutKind.SplitOpposing,        MotionKind.WhipHorizontal,     CamKind.DutchTiltRoll, StampKind.None,                 true,  false, 2, 8),
+            new SceneSpec("CenteredHero",        LayoutKind.CenteredHeroSandwich, MotionKind.SlamZ,              CamKind.DollyZoomPull, StampKind.HeroOnlyStamp,        true,  false, 3, 9),
+            new SceneSpec("HorizonSlideIn",      LayoutKind.ValleyBowl,           MotionKind.WhipHorizontal,     CamKind.WhipPanLeft,   StampKind.None,                 true,  true,  3, 8),
+            new SceneSpec("StageSpotlight",      LayoutKind.DualCornerSpread,     MotionKind.DreamyFloat,        CamKind.DollyPushIn,   StampKind.None,                 true,  false, 2, 8),
+        };
 
         private sealed class WordNode
         {
@@ -127,7 +347,7 @@ namespace YesMusic.Ui
 
             public LyricWord Timing;
             public float TargetX, TargetY;
-            public float EnterScale, EnterScaleXMult;
+            public float EnterScale, EnterScaleXMult, EnterScaleYMult, EnterAngleDeg;
             public float BaseScaleX, BaseScaleY;
             public float PopPeakScale;
             public float BaseAngleDeg;
@@ -145,6 +365,8 @@ namespace YesMusic.Ui
             public float CurY, VelY;
             public float CurScale, VelScale;
             public float CurStretchX, VelStretchX;
+            public float CurStretchY, VelStretchY;
+            public float CurAngle, VelAngle;
             public float CurOpacity, VelOpacity;
             public float GlowAmount;
             public bool Triggered;
@@ -203,6 +425,12 @@ namespace YesMusic.Ui
         private int songSeed = 17;
         private bool loading;
         private int currentLineIndex = -2;
+        private int lastSceneIndex = -1;
+        private LayoutKind lastSceneLayout = (LayoutKind)(-1);
+        private readonly int[] sceneDeck = new int[SceneCatalog.Length];
+        private int deckCursor = 0;
+        private int deckEpoch = 0;
+        private bool deckInitialized = false;
         private string lastIdleTag = "";
         private float animClockSec = 0f;
 
@@ -496,6 +724,7 @@ namespace YesMusic.Ui
             songSeed = Math.Abs((songTitle + "|" + songArtist).GetHashCode());
             loading = isLoading;
             lastIdleTag = "";
+            ShuffleSceneDeck(resetEpoch: true);
             if (introTitle != null) introTitle.Text = string.IsNullOrEmpty(songTitle) ? "YESMUSIC" : songTitle;
             if (introArtist != null) introArtist.Text = songArtist;
         }
@@ -512,6 +741,9 @@ namespace YesMusic.Ui
         public void ResetStage()
         {
             currentLineIndex = -2;
+            lastSceneIndex = -1;
+            lastSceneLayout = (LayoutKind)(-1);
+            ShuffleSceneDeck(resetEpoch: true);
             lastIdleTag = "";
             introOpacity = 0f;
             introVel = 0f;
@@ -708,9 +940,9 @@ namespace YesMusic.Ui
 
         private StudioPalette SelectPaletteForLine(int idx)
         {
-            // Evolve color themes smoothly every 5 lines so verses, pre-choruses, and choruses pop visually!
-            int section = (idx / 5);
-            if (hasCustomArtPalette && section % 4 == 0)
+            // Evolve color themes smoothly every 4 lines so verses, pre-choruses, and choruses pop visually!
+            int section = idx / 4;
+            if (hasCustomArtPalette && section % 5 == 0)
             {
                 return customArtPalette;
             }
@@ -748,53 +980,80 @@ namespace YesMusic.Ui
             return active;
         }
 
-        private KineticScene PickScene(int idx, int wordCount)
+        private void ShuffleSceneDeck(bool resetEpoch)
         {
-            if (wordCount <= 2)
+            if (resetEpoch) deckEpoch = 0;
+            else deckEpoch++;
+            deckCursor = 0;
+            deckInitialized = true;
+
+            int n = sceneDeck.Length;
+            for (int i = 0; i < n; i++) sceneDeck[i] = i;
+
+            uint rng = (uint)(songSeed * 1664525 + deckEpoch * 1013904223 + 1234567);
+            if (rng == 0) rng = 0x9E3779B9u;
+            for (int i = n - 1; i > 0; i--)
             {
-                KineticScene[] micro = {
-                    KineticScene.HeavyScaleSlam,
-                    KineticScene.SplitOpposing,
-                    KineticScene.CameraWhip90,
-                    KineticScene.ChromaticEchoDrop,
-                    KineticScene.InvertedPillBlocks,
-                    KineticScene.TrackStretchRibbon
-                };
-                return micro[(idx + songSeed) % micro.Length];
+                rng ^= rng << 13;
+                rng ^= rng >> 17;
+                rng ^= rng << 5;
+                int j = (int)(rng % (uint)(i + 1));
+                int tmp = sceneDeck[i];
+                sceneDeck[i] = sceneDeck[j];
+                sceneDeck[j] = tmp;
             }
-            if (wordCount <= 4)
+        }
+
+        private int PickSceneIndex(int idx, int wordCount)
+        {
+            int n = SceneCatalog.Length;
+            if (!deckInitialized) ShuffleSceneDeck(resetEpoch: true);
+
+            for (int pass = 0; pass < 2; pass++)
             {
-                KineticScene[] small = {
-                    KineticScene.CenteredHeroSandwich,
-                    KineticScene.BentoVertical90,
-                    KineticScene.SplitOpposing,
-                    KineticScene.ChromaticEchoDrop,
-                    KineticScene.DiagonalCascade,
-                    KineticScene.BaselineMaskRise,
-                    KineticScene.InvertedPillBlocks,
-                    KineticScene.ElasticWaveBounce,
-                    KineticScene.CameraWhip90
-                };
-                return small[(idx + songSeed) % small.Length];
+                if (deckCursor >= n) ShuffleSceneDeck(resetEpoch: false);
+
+                int bestDiffLayout = -1;
+                int bestDiffScene = -1;
+                for (int k = deckCursor; k < n; k++)
+                {
+                    int cand = sceneDeck[k];
+                    ref readonly SceneSpec spec = ref SceneCatalog[cand];
+                    if (wordCount < spec.MinWords || wordCount > spec.MaxWords) continue;
+                    if (cand == lastSceneIndex) continue;
+                    if (bestDiffScene < 0) bestDiffScene = k;
+                    if (spec.Layout != lastSceneLayout)
+                    {
+                        bestDiffLayout = k;
+                        break;
+                    }
+                }
+
+                int pickPos = bestDiffLayout >= 0 ? bestDiffLayout : bestDiffScene;
+                if (pickPos >= 0)
+                {
+                    int chosen = sceneDeck[pickPos];
+                    sceneDeck[pickPos] = sceneDeck[deckCursor];
+                    sceneDeck[deckCursor] = chosen;
+                    deckCursor++;
+                    lastSceneIndex = chosen;
+                    lastSceneLayout = SceneCatalog[chosen].Layout;
+                    return chosen;
+                }
+
+                ShuffleSceneDeck(resetEpoch: false);
             }
-            KineticScene[] large = {
-                KineticScene.CenteredHeroSandwich,
-                KineticScene.DiagonalCascade,
-                KineticScene.SplitOpposing,
-                KineticScene.CameraZoomPull,
-                KineticScene.BaselineMaskRise,
-                KineticScene.ElasticWaveBounce,
-                KineticScene.BentoVertical90,
-                KineticScene.InvertedPillBlocks,
-                KineticScene.TrackStretchRibbon
-            };
-            return large[(idx + songSeed) % large.Length];
+
+            lastSceneIndex = 0;
+            lastSceneLayout = SceneCatalog[0].Layout;
+            return 0;
         }
 
         private void TransitionToLine(int idx, LyricLine line)
         {
             int wordCount = line.Words != null ? line.Words.Length : 1;
-            KineticScene scene = PickScene(idx, wordCount);
+            int sceneIdx = PickSceneIndex(idx, wordCount);
+            ref readonly SceneSpec scene = ref SceneCatalog[sceneIdx];
 
             StudioPalette nextPal = SelectPaletteForLine(idx);
             if (!ReferenceEquals(nextPal, activePalette))
@@ -804,40 +1063,41 @@ namespace YesMusic.Ui
             }
 
             // Editorial horizontal rule wipes vary by scene rhythm
-            bool showRules = (scene == KineticScene.BaselineMaskRise || scene == KineticScene.BentoVertical90 ||
-                              scene == KineticScene.InvertedPillBlocks || scene == KineticScene.TrackStretchRibbon ||
-                              idx % 3 == 0);
+            bool showRules = scene.ShowRules || (idx % 4 == 0);
             ruleTargetTop = showRules ? (420f + ((idx * 173) % 780)) : 0f;
             ruleTargetBottom = showRules ? (360f + ((idx * 241) % 840)) : 0f;
 
-            // Expressive outgoing transitions (sweep left/right/up/down + zoom burst or shrink-out)
+            // 8 distinct outgoing transitions (zoom burst, left/right sweeps, crane drops, collapse, diagonal flings)
             PhraseBuffer outgoing = buffers[activeBufIdx];
             if (outgoing.ActiveVisible && outgoing.Opacity > 0.02f)
             {
-                int exitKind = idx % 4;
-                if (exitKind == 0)
+                int exitKind = (idx + songSeed) % 8;
+                switch (exitKind)
                 {
-                    outgoing.TargetScale = 1.28f;
-                    outgoing.TargetY = CenterY - 210f;
-                    outgoing.TargetX = CenterX;
-                }
-                else if (exitKind == 1)
-                {
-                    outgoing.TargetScale = 0.80f;
-                    outgoing.TargetX = CenterX - 480f;
-                    outgoing.TargetY = CenterY;
-                }
-                else if (exitKind == 2)
-                {
-                    outgoing.TargetScale = 0.84f;
-                    outgoing.TargetX = CenterX + 480f;
-                    outgoing.TargetY = CenterY + 120f;
-                }
-                else
-                {
-                    outgoing.TargetScale = 1.18f;
-                    outgoing.TargetY = CenterY + 230f;
-                    outgoing.TargetX = CenterX;
+                    case 0:
+                        outgoing.TargetScale = 1.28f; outgoing.TargetX = CenterX; outgoing.TargetY = CenterY - 210f;
+                        break;
+                    case 1:
+                        outgoing.TargetScale = 0.80f; outgoing.TargetX = CenterX - 520f; outgoing.TargetY = CenterY;
+                        break;
+                    case 2:
+                        outgoing.TargetScale = 0.84f; outgoing.TargetX = CenterX + 520f; outgoing.TargetY = CenterY + 110f;
+                        break;
+                    case 3:
+                        outgoing.TargetScale = 1.20f; outgoing.TargetX = CenterX; outgoing.TargetY = CenterY + 240f;
+                        break;
+                    case 4:
+                        outgoing.TargetScale = 1.45f; outgoing.TargetX = CenterX; outgoing.TargetY = CenterY;
+                        break;
+                    case 5:
+                        outgoing.TargetScale = 0.52f; outgoing.TargetX = CenterX; outgoing.TargetY = CenterY;
+                        break;
+                    case 6:
+                        outgoing.TargetScale = 0.90f; outgoing.TargetX = CenterX - 420f; outgoing.TargetY = CenterY - 190f;
+                        break;
+                    default:
+                        outgoing.TargetScale = 0.90f; outgoing.TargetX = CenterX + 420f; outgoing.TargetY = CenterY + 190f;
+                        break;
                 }
                 outgoing.TargetOpacity = 0f;
             }
@@ -853,71 +1113,141 @@ namespace YesMusic.Ui
             incoming.ActiveVisible = true;
             incoming.Container.Show();
 
-            ConfigureCameraForScene(scene, idx);
-            LayoutKineticPhrase(incoming, line, scene, idx);
+            ConfigureCameraForScene(in scene, idx);
+            LayoutKineticPhrase(incoming, line, in scene, idx);
         }
 
-        private void ConfigureCameraForScene(KineticScene scene, int idx)
+        private void ConfigureCameraForScene(in SceneSpec scene, int idx)
         {
             camTargetX = CenterX;
             camTargetY = CenterY;
 
-            switch (scene)
+            switch (scene.Camera)
             {
-                case KineticScene.CameraWhip90:
-                    camAngle = (idx % 2 == 0) ? -90f : 90f;
-                    camVelAngle = 0f;
-                    camTargetAngle = (idx % 4 == 0) ? -2.2f : 2.2f;
-                    camScale = 1.12f;
-                    camTargetScale = 0.96f;
+                case CamKind.Whip90CW:
+                    camAngle = 90f; camVelAngle = 0f; camTargetAngle = 2.0f;
+                    camScale = 1.12f; camTargetScale = 0.96f;
                     break;
-
-                case KineticScene.HeavyScaleSlam:
-                case KineticScene.ChromaticEchoDrop:
-                    camAngle = (idx % 2 == 0) ? -4.2f : 4.2f;
-                    camTargetAngle = 0f;
-                    camScale = 0.90f;
-                    camTargetScale = 1.00f;
+                case CamKind.Whip90CCW:
+                    camAngle = -90f; camVelAngle = 0f; camTargetAngle = -2.0f;
+                    camScale = 1.12f; camTargetScale = 0.96f;
                     break;
-
-                case KineticScene.CameraZoomPull:
-                    camAngle = (idx % 2 == 0) ? 2.6f : -2.6f;
-                    camTargetAngle = 0f;
-                    camScale = 1.16f;
-                    camTargetScale = 0.93f;
+                case CamKind.WhipPanLeft:
+                    camX = CenterX + 720f; camScale = 1.06f; camTargetScale = 0.98f;
+                    camAngle = 4.5f; camTargetAngle = 0f;
                     break;
-
-                case KineticScene.DiagonalCascade:
-                    camAngle = (idx % 2 == 0) ? 6.0f : -6.0f;
-                    camTargetAngle = (idx % 2 == 0) ? -3.0f : 3.0f;
-                    camScale = 1.05f;
-                    camTargetScale = 0.96f;
+                case CamKind.WhipPanRight:
+                    camX = CenterX - 720f; camScale = 1.06f; camTargetScale = 0.98f;
+                    camAngle = -4.5f; camTargetAngle = 0f;
                     break;
-
-                case KineticScene.BentoVertical90:
-                    camAngle = -11f;
-                    camTargetAngle = 0f;
-                    camScale = 1.05f;
-                    camTargetScale = 0.98f;
+                case CamKind.DollyZoomPull:
+                    camAngle = (idx % 2 == 0) ? 3.2f : -3.2f; camTargetAngle = 0f;
+                    camScale = 1.20f; camTargetScale = 0.93f;
                     break;
-
-                case KineticScene.SplitOpposing:
-                    camAngle = (idx % 2 == 0) ? -3.0f : 3.0f;
-                    camTargetAngle = 0f;
-                    camScale = 0.94f;
-                    camTargetScale = 1.00f;
+                case CamKind.DollyPushIn:
+                    camAngle = (idx % 2 == 0) ? -2.4f : 2.4f; camTargetAngle = 0f;
+                    camScale = 0.84f; camTargetScale = 1.04f;
                     break;
-
+                case CamKind.DutchTiltRoll:
+                    camAngle = (idx % 2 == 0) ? -12f : 12f;
+                    camTargetAngle = (idx % 2 == 0) ? 1.8f : -1.8f;
+                    camScale = 1.05f; camTargetScale = 0.97f;
+                    break;
+                case CamKind.OrbitalArc:
+                    camAngle = (idx % 2 == 0) ? -16f : 16f; camTargetAngle = 0f;
+                    camY = CenterY + (idx % 2 == 0 ? 120f : -120f);
+                    camScale = 1.08f; camTargetScale = 0.97f;
+                    break;
+                case CamKind.ElevatorDrop:
+                    camY = CenterY - 380f; camScale = 1.06f; camTargetScale = 0.98f;
+                    camAngle = 0f; camTargetAngle = 0f;
+                    break;
                 default:
-                    camAngle = 0f;
-                    camTargetAngle = 0f;
-                    camScale = 1.03f;
-                    camTargetScale = 0.98f;
+                    camAngle = 0f; camTargetAngle = 0f;
+                    camScale = 1.03f; camTargetScale = 0.98f;
                     break;
             }
         }
 
-        private void LayoutKineticPhrase(PhraseBuffer buf, LyricLine line, KineticScene scene, int lineIdx)
+        private static void ComputeWordMotion(
+            MotionKind motion, int wordIdx, int total, bool isHero, float centerXOffset,
+            out float enterDx, out float enterDy, out float enterScale,
+            out float enterSx, out float enterSy, out float enterAngleDeg,
+            out float stiffness, out float damping, out float chromAmt, out float driftAmp)
+        {
+            enterDx = 0f; enterDy = 36f; enterScale = isHero ? 0.45f : 0.84f;
+            enterSx = 1f; enterSy = 1f; enterAngleDeg = 0f;
+            stiffness = 290f; damping = 22f;
+            chromAmt = isHero ? 10f : 4f;
+            driftAmp = 2.2f;
+
+            switch (motion)
+            {
+                case MotionKind.SlamZ:
+                    enterScale = 2.35f; enterDy = -26f; chromAmt = 14f;
+                    stiffness = 320f; damping = 21f;
+                    break;
+                case MotionKind.DropTop:
+                    enterDy = -230f; enterScale = 0.94f; chromAmt = 9f;
+                    stiffness = 340f; damping = 23f;
+                    break;
+                case MotionKind.RiseBaseline:
+                    enterDy = 125f; enterScale = 0.92f; chromAmt = 6f;
+                    stiffness = 345f; damping = 26f;
+                    break;
+                case MotionKind.CrushSquash:
+                    enterSx = 0.50f; enterSy = 1.88f; enterScale = 1.10f; enterDy = -60f;
+                    stiffness = 280f; damping = 16f; chromAmt = 11f;
+                    break;
+                case MotionKind.RibbonStretch:
+                    enterSx = 0.22f; enterSy = 0.92f; enterScale = 1.16f;
+                    enterDx = (wordIdx % 2 == 0) ? -90f : 90f; enterDy = 0f;
+                    stiffness = 280f; damping = 20f; chromAmt = 8f;
+                    break;
+                case MotionKind.ElasticAlternating:
+                    enterDy = (wordIdx % 2 == 0) ? -155f : 155f; enterScale = 0.72f;
+                    stiffness = 235f; damping = 13f; driftAmp = 3.2f;
+                    break;
+                case MotionKind.WhipHorizontal:
+                    enterDx = (wordIdx % 2 == 0) ? -520f : 520f; enterDy = 16f;
+                    enterScale = 0.90f; enterAngleDeg = (wordIdx % 2 == 0) ? -14f : 14f;
+                    stiffness = 310f; damping = 21f; chromAmt = 11f;
+                    break;
+                case MotionKind.RadialBurst:
+                    enterDx = centerXOffset * 0.42f; enterDy = (wordIdx % 2 == 0 ? -90f : 90f);
+                    enterScale = 0.28f; stiffness = 315f; damping = 19f; chromAmt = 13f;
+                    break;
+                case MotionKind.SwivelFlip:
+                    enterAngleDeg = (wordIdx % 2 == 0) ? -36f : 36f; enterScale = 0.65f;
+                    enterDy = 45f; stiffness = 275f; damping = 17f;
+                    break;
+                case MotionKind.PrismGhostSplit:
+                    enterScale = 1.95f; enterDx = (wordIdx % 2 == 0) ? -65f : 65f; enterDy = -24f;
+                    chromAmt = 18f; stiffness = 300f; damping = 20f;
+                    break;
+                case MotionKind.TypeHammer:
+                    enterDy = -88f; enterScale = 1.06f; chromAmt = 7f;
+                    stiffness = 390f; damping = 29f; driftAmp = 1.2f;
+                    break;
+                case MotionKind.DreamyFloat:
+                    enterScale = 0.62f; enterDy = 60f; chromAmt = 8f;
+                    stiffness = 195f; damping = 18f; driftAmp = 4.4f;
+                    break;
+            }
+        }
+
+        private static bool ShouldStampWord(StampKind stamp, bool isHero, int wordIdx, int lineIdx)
+        {
+            return stamp switch
+            {
+                StampKind.AlternatingPills => isHero || ((wordIdx + lineIdx) % 2 == 1),
+                StampKind.HeroOnlyStamp => isHero,
+                StampKind.CheckerboardInverted => (wordIdx % 2 == 0),
+                _ => false,
+            };
+        }
+
+        private void LayoutKineticPhrase(PhraseBuffer buf, LyricLine line, in SceneSpec scene, int lineIdx)
         {
             var words = line.Words ?? Array.Empty<LyricWord>();
             int total = Math.Min(words.Length, MaxWordsPerPhrase);
@@ -929,33 +1259,73 @@ namespace YesMusic.Ui
             }
             if (total == 0) return;
 
-            bool progressive = (scene == KineticScene.CenteredHeroSandwich ||
-                                scene == KineticScene.SplitOpposing ||
-                                scene == KineticScene.DiagonalCascade ||
-                                scene == KineticScene.CameraZoomPull ||
-                                scene == KineticScene.ElasticWaveBounce);
+            switch (scene.Layout)
+            {
+                case LayoutKind.BentoVertical90:
+                    BuildBento90Layout(buf, words, total, lineIdx, in scene, rightSideVertical: false);
+                    return;
+                case LayoutKind.BentoRight90:
+                    BuildBento90Layout(buf, words, total, lineIdx, in scene, rightSideVertical: true);
+                    return;
+                case LayoutKind.DiagonalDown:
+                    BuildDiagonalLayout(buf, words, total, lineIdx, in scene, rising: false);
+                    return;
+                case LayoutKind.DiagonalUp:
+                    BuildDiagonalLayout(buf, words, total, lineIdx, in scene, rising: true);
+                    return;
+                case LayoutKind.SplitOpposing:
+                    BuildSplitOpposingLayout(buf, words, total, lineIdx, in scene);
+                    return;
+                case LayoutKind.CenteredHeroSandwich:
+                    BuildCenteredHeroLayout(buf, words, total, lineIdx, in scene);
+                    return;
+                case LayoutKind.ZigZagCascade:
+                    BuildZigZagLayout(buf, words, total, lineIdx, in scene);
+                    return;
+                case LayoutKind.ArchCrown:
+                    BuildCurveArcLayout(buf, words, total, lineIdx, in scene, bowl: false);
+                    return;
+                case LayoutKind.ValleyBowl:
+                    BuildCurveArcLayout(buf, words, total, lineIdx, in scene, bowl: true);
+                    return;
+                case LayoutKind.DualCornerSpread:
+                    BuildDualCornerLayout(buf, words, total, lineIdx, in scene);
+                    return;
+                case LayoutKind.HeadlineSubdeck:
+                    BuildHeadlineSubdeckLayout(buf, words, total, lineIdx, in scene);
+                    return;
+                default:
+                    BuildPosterGridLayout(buf, words, total, lineIdx, in scene);
+                    return;
+            }
+        }
 
-            if (scene == KineticScene.BentoVertical90 && total >= 3 && total <= 6)
-            {
-                BuildBento90Layout(buf, words, total, lineIdx);
-                return;
-            }
-            if (scene == KineticScene.DiagonalCascade && total >= 3 && total <= 6)
-            {
-                BuildDiagonalLayout(buf, words, total, lineIdx, progressive);
-                return;
-            }
-            if (scene == KineticScene.SplitOpposing && total >= 2 && total <= 6)
-            {
-                BuildSplitOpposingLayout(buf, words, total, lineIdx);
-                return;
-            }
-            if (scene == KineticScene.CenteredHeroSandwich && total >= 3 && total <= 8)
-            {
-                BuildCenteredHeroLayout(buf, words, total, lineIdx);
-                return;
-            }
+        private void BindStyledWord(
+            PhraseBuffer buf, LyricWord[] words, int idx, int total,
+            float cx, float cy, float safeW, float holderH, float fontPx,
+            float baseAngleDeg, bool isHero, int lineIdx, in SceneSpec scene)
+        {
+            bool stamp = ShouldStampWord(scene.Stamp, isHero, idx, lineIdx);
+            Color activeFg = ResolveWordColor(idx, isHero, stamp);
+            Color stampBg = (idx % 2 == 0) ? activePalette.StampBg : activePalette.Secondary;
+            Color stampInk = stamp ? (stampBg == activePalette.StampBg ? activePalette.StampFg : PureBlack) : activeFg;
+            Color shadowCol = (idx % 2 == 0) ? activePalette.Secondary : activePalette.Hero;
 
+            ComputeWordMotion(scene.Motion, idx, total, isHero, cx - CenterX,
+                out float enterDx, out float enterDy, out float enterScale,
+                out float enterSx, out float enterSy, out float enterAngle,
+                out float stiffness, out float damping, out float chromAmt, out float driftAmp);
+
+            float popPeak = isHero ? 1.16f : 1.08f;
+            BindWordNode(buf.Words[idx], words[idx], words[idx].Text.ToUpperInvariant(),
+                         cx, cy, safeW, holderH, fontPx, stampInk, activePalette.Subdued, shadowCol,
+                         stamp, stampBg, scaleX: 0.90f, scaleY: 1.12f, angleDeg: baseAngleDeg,
+                         enterDx, enterDy, enterScale, enterSx, enterSy, enterAngle, popPeak, chromAmt,
+                         stiffness, damping, scene.Progressive, idx * 1.3f, driftAmp);
+        }
+
+        private void BuildPosterGridLayout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx, in SceneSpec scene)
+        {
             // General big display poster rows — scaled safely within margins
             float maxRowW = 1400f;
             float baseFont = total == 1 ? 174f : total == 2 ? 138f : total <= 4 ? 106f : total <= 7 ? 84f : total <= 11 ? 68f : 56f;
@@ -985,7 +1355,7 @@ namespace YesMusic.Ui
                 float safeW = Math.Max(68f, SafeWidthEstimate(up, fontPx));
 
                 bool forceBreak = (total <= 3 && curRow.Count >= 1 &&
-                                   (scene == KineticScene.HeavyScaleSlam || scene == KineticScene.CameraZoomPull || scene == KineticScene.ChromaticEchoDrop));
+                                   (scene.Motion == MotionKind.SlamZ || scene.Motion == MotionKind.PrismGhostSplit || scene.Camera == CamKind.DollyZoomPull));
                 if (curRow.Count > 0 && (forceBreak || curW + gap + safeW > maxRowW || curRow.Count >= 4))
                 {
                     rows.Add(curRow);
@@ -1029,81 +1399,22 @@ namespace YesMusic.Ui
                     float holderH = fontPx * 1.24f;
                     float cx = cursorX + safeW * 0.5f;
 
-                    float enterDx = 0f, enterDy = 0f, enterScale = 1.0f, enterSx = 1.0f;
-                    float stiffness = 290f, damping = 22f;
-                    float chromAmt = (scene == KineticScene.ChromaticEchoDrop || item.IsHero) ? 10f : 4f;
-                    float popPeak = item.IsHero ? 1.16f : 1.08f;
-
-                    bool stamp = (scene == KineticScene.InvertedPillBlocks) &&
-                                 (item.IsHero || (item.WordIdx + lineIdx) % 2 == 1);
-
-                    switch (scene)
-                    {
-                        case KineticScene.HeavyScaleSlam:
-                        case KineticScene.ChromaticEchoDrop:
-                            enterScale = 2.25f;
-                            enterDy = -30f;
-                            chromAmt = 14f;
-                            break;
-                        case KineticScene.BaselineMaskRise:
-                            enterDy = 115f;
-                            enterScale = 0.94f;
-                            stiffness = 340f;
-                            damping = 26f;
-                            break;
-                        case KineticScene.ElasticWaveBounce:
-                            enterDy = (item.WordIdx % 2 == 0) ? -140f : 140f;
-                            enterScale = 0.72f;
-                            stiffness = 240f;
-                            damping = 14f;
-                            break;
-                        case KineticScene.TrackStretchRibbon:
-                            enterSx = 0.25f;
-                            enterScale = 1.16f;
-                            enterDx = (k % 2 == 0) ? -80f : 80f;
-                            stiffness = 280f;
-                            damping = 20f;
-                            break;
-                        case KineticScene.CameraZoomPull:
-                            enterDy = 105f;
-                            enterScale = 0.80f;
-                            break;
-                        case KineticScene.CameraWhip90:
-                            enterDy = 60f;
-                            enterScale = 0.60f;
-                            break;
-                        default:
-                            enterScale = item.IsHero ? 0.40f : 0.80f;
-                            enterDy = 44f;
-                            break;
-                    }
-
-                    Color activeFg = ResolveWordColor(item.WordIdx, item.IsHero, stamp);
-                    Color stampBg = (item.WordIdx % 2 == 0) ? activePalette.StampBg : activePalette.Secondary;
-                    Color stampInk = stamp ? (stampBg == activePalette.StampBg ? activePalette.StampFg : PureBlack) : activeFg;
-                    Color shadowCol = (item.WordIdx % 2 == 0) ? activePalette.Secondary : activePalette.Hero;
-
-                    BindWordNode(buf.Words[item.WordIdx], words[item.WordIdx], words[item.WordIdx].Text.ToUpperInvariant(),
-                                 cx, cy, safeW, holderH, fontPx, stampInk, activePalette.Subdued, shadowCol,
-                                 stamp, stampBg, scaleX: 0.90f, scaleY: 1.12f, angleDeg: 0f,
-                                 enterDx, enterDy, enterScale, enterSx, popPeak, chromAmt,
-                                 stiffness, damping, progressive, item.WordIdx * 1.3f, 2.2f);
-
+                    BindStyledWord(buf, words, item.WordIdx, total, cx, cy, safeW, holderH, fontPx, 0f, item.IsHero, lineIdx, in scene);
                     cursorX += safeW + gap * scaleAll;
                 }
             }
         }
 
-        private void BuildSplitOpposingLayout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx)
+        private void BuildSplitOpposingLayout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx, in SceneSpec scene)
         {
-            int split = total / 2;
-            LayoutSplitHalf(buf, words, 0, split, yCenter: 385f, leftBias: -80f, angleDeg: -2.8f, basePx: 102f, enterSign: -1f, colorA: activePalette.Hero, colorB: activePalette.Body);
-            LayoutSplitHalf(buf, words, split, total, yCenter: 700f, leftBias: 80f, angleDeg: 2.8f, basePx: 112f, enterSign: 1f, colorA: activePalette.Secondary, colorB: CrispWhite);
+            int split = Math.Max(1, total / 2);
+            LayoutSplitHalf(buf, words, 0, split, yCenter: 385f, leftBias: -80f, angleDeg: -2.8f, basePx: 102f, lineIdx, total, in scene);
+            LayoutSplitHalf(buf, words, split, total, yCenter: 700f, leftBias: 80f, angleDeg: 2.8f, basePx: 112f, lineIdx, total, in scene);
         }
 
         private void LayoutSplitHalf(
             PhraseBuffer buf, LyricWord[] words, int from, int to,
-            float yCenter, float leftBias, float angleDeg, float basePx, float enterSign, Color colorA, Color colorB)
+            float yCenter, float leftBias, float angleDeg, float basePx, int lineIdx, int total, in SceneSpec scene)
         {
             int count = to - from;
             if (count <= 0) return;
@@ -1129,19 +1440,12 @@ namespace YesMusic.Ui
             {
                 float w = widths[i] * s;
                 bool hero = words[from + i].IsEmphasis || (from + i == to - 1);
-                Color fg = hero ? colorA : colorB;
-                Color sh = hero ? activePalette.Tertiary : colorA;
-                BindWordNode(buf.Words[from + i], words[from + i], words[from + i].Text.ToUpperInvariant(),
-                             curX + w * 0.5f, yCenter, w, px * 1.24f, px, fg, activePalette.Subdued, sh,
-                             false, CrispWhite, 0.90f, 1.12f, angleDeg,
-                             enterDx: enterSign * 360f, enterDy: enterSign * 30f, enterScale: 0.86f, enterScaleXMult: 1f,
-                             popPeak: hero ? 1.16f : 1.09f, chromAmt: hero ? 11f : 5f,
-                             stiffness: 270f, damping: 20f, progressive: true, driftPhase: (from + i) * 1.4f, driftAmp: 2.6f);
+                BindStyledWord(buf, words, from + i, total, curX + w * 0.5f, yCenter, w, px * 1.24f, px, angleDeg, hero, lineIdx, in scene);
                 curX += w + gap;
             }
         }
 
-        private void BuildCenteredHeroLayout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx)
+        private void BuildCenteredHeroLayout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx, in SceneSpec scene)
         {
             int heroIdx = 0;
             int bestLen = -1;
@@ -1160,23 +1464,15 @@ namespace YesMusic.Ui
                 heroPx = Math.Max(64f, heroPx * (maxSafeW / heroW));
                 heroW = SafeWidthEstimate(heroTxt, heroPx);
             }
-            bool stampHero = (lineIdx % 2 == 1);
-            Color heroFg = stampHero ? activePalette.StampFg : activePalette.Hero;
 
-            BindWordNode(buf.Words[heroIdx], words[heroIdx], heroTxt,
-                         CenterX, 550f, heroW, heroPx * 1.22f, heroPx,
-                         heroFg, activePalette.Subdued, activePalette.Secondary,
-                         stampHero, activePalette.StampBg,
-                         0.90f, 1.12f, angleDeg: (lineIdx % 3 == 0) ? -2.5f : 0f,
-                         enterDx: 0f, enterDy: 30f, enterScale: 0.42f, enterScaleXMult: 1f,
-                         popPeak: 1.18f, chromAmt: 13f, stiffness: 300f, damping: 18f,
-                         progressive: true, driftPhase: 0.5f, driftAmp: 1.8f);
+            BindStyledWord(buf, words, heroIdx, total, CenterX, 550f, heroW, heroPx * 1.22f, heroPx,
+                           (lineIdx % 3 == 0) ? -2.5f : 0f, true, lineIdx, in scene);
 
-            LayoutSubRow(buf, words, 0, heroIdx, yPos: 550f - heroPx * 0.72f - 62f, px: 76f, col: activePalette.Body);
-            LayoutSubRow(buf, words, heroIdx + 1, total, yPos: 550f + heroPx * 0.72f + 62f, px: 82f, col: activePalette.Secondary);
+            LayoutSubRow(buf, words, 0, heroIdx, yPos: 550f - heroPx * 0.72f - 62f, px: 76f, total, lineIdx, in scene);
+            LayoutSubRow(buf, words, heroIdx + 1, total, yPos: 550f + heroPx * 0.72f + 62f, px: 82f, total, lineIdx, in scene);
         }
 
-        private void LayoutSubRow(PhraseBuffer buf, LyricWord[] words, int from, int to, float yPos, float px, Color col)
+        private void LayoutSubRow(PhraseBuffer buf, LyricWord[] words, int from, int to, float yPos, float px, int total, int lineIdx, in SceneSpec scene)
         {
             int count = to - from;
             if (count <= 0) return;
@@ -1199,18 +1495,12 @@ namespace YesMusic.Ui
             for (int i = 0; i < count; i++)
             {
                 float w = widths[i] * s;
-                BindWordNode(buf.Words[from + i], words[from + i], words[from + i].Text.ToUpperInvariant(),
-                             curX + w * 0.5f, cy, w, px * 1.22f, px,
-                             col, activePalette.Subdued, activePalette.Hero,
-                             false, CrispWhite, 0.90f, 1.12f, 0f,
-                             enterDx: 0f, enterDy: (yPos < 540f ? -50f : 50f), enterScale: 0.85f, enterScaleXMult: 1f,
-                             popPeak: 1.10f, chromAmt: 5f, stiffness: 280f, damping: 22f,
-                             progressive: true, driftPhase: (from + i) * 1.2f, driftAmp: 2.0f);
+                BindStyledWord(buf, words, from + i, total, curX + w * 0.5f, cy, w, px * 1.22f, px, 0f, words[from + i].IsEmphasis, lineIdx, in scene);
                 curX += w + gap;
             }
         }
 
-        private void BuildBento90Layout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx)
+        private void BuildBento90Layout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx, in SceneSpec scene, bool rightSideVertical)
         {
             int split = Math.Max(1, Math.Min(2, total / 2));
 
@@ -1221,18 +1511,14 @@ namespace YesMusic.Ui
                 float estW = SafeWidthEstimate(txt, px);
                 if (estW > 560f) { px *= 560f / estW; estW = 560f; }
 
-                Color col = (i == 0) ? activePalette.Secondary : activePalette.Tertiary;
-                BindWordNode(buf.Words[i], words[i], txt,
-                             320f + i * 105f, 545f, estW, px * 1.20f, px,
-                             col, activePalette.Subdued, activePalette.Hero, false, CrispWhite,
-                             0.90f, 1.12f, angleDeg: -90f,
-                             enterDx: -220f, enterDy: 0f, enterScale: 0.80f, enterScaleXMult: 1f,
-                             popPeak: 1.10f, chromAmt: 6f, stiffness: 280f, damping: 22f,
-                             progressive: false, driftPhase: i, driftAmp: 1.5f);
+                float pillarX = rightSideVertical ? (1600f - i * 105f) : (320f + i * 105f);
+                float angle = rightSideVertical ? 90f : -90f;
+                BindStyledWord(buf, words, i, total, pillarX, 545f, estW, px * 1.20f, px, angle, words[i].IsEmphasis, lineIdx, in scene);
             }
 
             int rem = total - split;
-            float availRight = SafeRight - 580f;
+            float panelLeft = rightSideVertical ? SafeLeft + 40f : 580f;
+            float availSpan = rightSideVertical ? (1340f - panelLeft) : (SafeRight - 580f);
             float rowStep = rem <= 2 ? 195f : (rem == 3 ? 150f : 120f);
             float startY = 550f - (rem - 1) * rowStep * 0.5f;
 
@@ -1243,26 +1529,17 @@ namespace YesMusic.Ui
                 bool isLast = (k == total - 1);
                 float px = isLast ? 138f : 98f;
                 float estW = SafeWidthEstimate(txt, px);
-                if (estW * 1.14f > availRight)
+                if (estW * 1.14f > availSpan)
                 {
-                    px *= availRight / (estW * 1.14f);
+                    px *= availSpan / (estW * 1.14f);
                     estW = SafeWidthEstimate(txt, px);
                 }
-                bool stamp = isLast && (lineIdx % 2 == 1);
                 float cy = Math.Max(SafeTop + 70f, Math.Min(SafeBottom - 70f, startY + rIdx * rowStep));
-
-                Color fg = stamp ? activePalette.StampFg : (isLast ? activePalette.Hero : activePalette.Body);
-                BindWordNode(buf.Words[k], words[k], txt,
-                             580f + availRight * 0.5f, cy, estW, px * 1.22f, px,
-                             fg, activePalette.Subdued, activePalette.Secondary, stamp, activePalette.StampBg,
-                             0.90f, 1.12f, angleDeg: 0f,
-                             enterDx: 300f, enterDy: 0f, enterScale: 0.88f, enterScaleXMult: 1f,
-                             popPeak: 1.14f, chromAmt: isLast ? 11f : 5f, stiffness: 285f, damping: 20f,
-                             progressive: false, driftPhase: k, driftAmp: 2.0f);
+                BindStyledWord(buf, words, k, total, panelLeft + availSpan * 0.5f, cy, estW, px * 1.22f, px, 0f, isLast || words[k].IsEmphasis, lineIdx, in scene);
             }
         }
 
-        private void BuildDiagonalLayout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx, bool progressive)
+        private void BuildDiagonalLayout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx, in SceneSpec scene, bool rising)
         {
             float baseFont = total <= 4 ? 104f : 78f;
             float spanY = (SafeBottom - SafeTop) - 140f;
@@ -1285,18 +1562,112 @@ namespace YesMusic.Ui
                 float halfW = (estW * 1.15f) * 0.5f;
                 float rawCx = 460f + t * 980f;
                 float cx = Math.Max(SafeLeft + halfW, Math.Min(SafeRight - halfW, rawCx));
-                float cy = (total == 1) ? 545f : (firstY + i * stepY);
+                float cy = (total == 1) ? 545f : (rising ? (SafeBottom - 75f - i * stepY) : (firstY + i * stepY));
+                float angle = hero ? (rising ? 4.5f : -4.5f) : (i % 2 == 0 ? 2.2f : -2.2f);
+                BindStyledWord(buf, words, i, total, cx, cy, estW, px * 1.22f, px, angle, hero, lineIdx, in scene);
+            }
+        }
 
-                bool useStamp = hero && (lineIdx % 2 == 1);
-                Color fg = useStamp ? activePalette.StampFg : ResolveWordColor(i, hero, false);
-                BindWordNode(buf.Words[i], words[i], txt,
-                             cx, cy, estW, px * 1.22f, px,
-                             fg, activePalette.Subdued, activePalette.Tertiary,
-                             useStamp, activePalette.StampBg,
-                             0.90f, 1.12f, angleDeg: hero ? -4.5f : (i % 2 == 0 ? 2.0f : -2.0f),
-                             enterDx: (i % 2 == 0 ? -240f : 240f), enterDy: 32f, enterScale: 0.50f, enterScaleXMult: 1f,
-                             popPeak: 1.15f, chromAmt: hero ? 12f : 5f, stiffness: 280f, damping: 20f,
-                             progressive: progressive, driftPhase: i * 1.1f, driftAmp: 2.8f);
+        private void BuildZigZagLayout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx, in SceneSpec scene)
+        {
+            float baseFont = total <= 4 ? 100f : 76f;
+            float spanY = (SafeBottom - SafeTop) - 140f;
+            float stepY = spanY / Math.Max(1, total - 1);
+            float firstY = SafeTop + 75f;
+
+            for (int i = 0; i < total; i++)
+            {
+                string txt = words[i].Text.ToUpperInvariant();
+                bool hero = words[i].IsEmphasis || i == total - 1;
+                float px = hero ? Math.Min(132f, baseFont * 1.20f) : baseFont;
+                float estW = SafeWidthEstimate(txt, px);
+                if (estW * 1.15f > 880f) { px *= 880f / (estW * 1.15f); estW = SafeWidthEstimate(txt, px); }
+
+                float halfW = (estW * 1.15f) * 0.5f;
+                float rawCx = (i % 2 == 0) ? 560f : 1360f;
+                float cx = Math.Max(SafeLeft + halfW, Math.Min(SafeRight - halfW, rawCx));
+                float cy = (total == 1) ? 545f : (firstY + i * stepY);
+                float angle = (i % 2 == 0) ? -3.5f : 3.5f;
+                BindStyledWord(buf, words, i, total, cx, cy, estW, px * 1.22f, px, angle, hero, lineIdx, in scene);
+            }
+        }
+
+        private void BuildCurveArcLayout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx, in SceneSpec scene, bool bowl)
+        {
+            float basePx = total <= 4 ? 96f : total <= 6 ? 78f : 62f;
+            float gap = basePx * 0.24f;
+            float totalW = 0f;
+            float[] widths = new float[total];
+            for (int i = 0; i < total; i++)
+            {
+                widths[i] = SafeWidthEstimate(words[i].Text.ToUpperInvariant(), basePx);
+                totalW += widths[i] + (i > 0 ? gap : 0f);
+            }
+            float maxW = (SafeRight - SafeLeft) * 0.90f;
+            float s = totalW > maxW ? (maxW / totalW) : 1f;
+            float px = Math.Max(42f, basePx * s);
+            gap *= s;
+            totalW *= s;
+
+            float curX = (1920f - totalW) * 0.5f;
+            for (int i = 0; i < total; i++)
+            {
+                float w = widths[i] * s;
+                float u = total <= 1 ? 0f : ((float)i / (total - 1)) * 2f - 1f; // -1..+1
+                float archOffset = (1f - u * u) * 145f;
+                float cy = bowl ? (445f + archOffset) : (645f - archOffset);
+                float angle = bowl ? (-u * 11f) : (u * 11f);
+                bool hero = words[i].IsEmphasis || (total >= 3 && i == total / 2);
+                BindStyledWord(buf, words, i, total, curX + w * 0.5f, cy, w, px * 1.22f, px, angle, hero, lineIdx, in scene);
+                curX += w + gap;
+            }
+        }
+
+        private void BuildDualCornerLayout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx, in SceneSpec scene)
+        {
+            int anchorIdx = total - 1;
+            string anchorTxt = words[anchorIdx].Text.ToUpperInvariant();
+            float anchorPx = 156f;
+            float anchorW = SafeWidthEstimate(anchorTxt, anchorPx);
+            if (anchorW * 1.15f > 1100f)
+            {
+                anchorPx = Math.Max(68f, anchorPx * (1100f / (anchorW * 1.15f)));
+                anchorW = SafeWidthEstimate(anchorTxt, anchorPx);
+            }
+            float anchorX = Math.Min(SafeRight - anchorW * 0.58f, 1340f);
+            BindStyledWord(buf, words, anchorIdx, total, anchorX, 740f, anchorW, anchorPx * 1.22f, anchorPx, 3.2f, true, lineIdx, in scene);
+
+            int leadCount = anchorIdx;
+            if (leadCount <= 0) return;
+            float leadPx = leadCount <= 2 ? 96f : leadCount <= 4 ? 78f : 62f;
+            float gap = leadPx * 0.24f;
+            float totalW = 0f;
+            float[] widths = new float[leadCount];
+            for (int i = 0; i < leadCount; i++)
+            {
+                widths[i] = SafeWidthEstimate(words[i].Text.ToUpperInvariant(), leadPx);
+                totalW += widths[i] + (i > 0 ? gap : 0f);
+            }
+            float maxLeadW = 1240f;
+            float s = totalW > maxLeadW ? (maxLeadW / totalW) : 1f;
+            leadPx = Math.Max(42f, leadPx * s);
+            gap *= s;
+            float curX = SafeLeft + 40f;
+            for (int i = 0; i < leadCount; i++)
+            {
+                float w = widths[i] * s;
+                BindStyledWord(buf, words, i, total, curX + w * 0.5f, 325f, w, leadPx * 1.22f, leadPx, -3.0f, words[i].IsEmphasis, lineIdx, in scene);
+                curX += w + gap;
+            }
+        }
+
+        private void BuildHeadlineSubdeckLayout(PhraseBuffer buf, LyricWord[] words, int total, int lineIdx, in SceneSpec scene)
+        {
+            int headCount = total <= 3 ? 1 : Math.Min(2, total - 1);
+            LayoutSplitHalf(buf, words, 0, headCount, yCenter: 420f, leftBias: 0f, angleDeg: 0f, basePx: 146f, lineIdx, total, in scene);
+            if (headCount < total)
+            {
+                LayoutSubRow(buf, words, headCount, total, yPos: 690f, px: 74f, total, lineIdx, in scene);
             }
         }
 
@@ -1315,7 +1686,8 @@ namespace YesMusic.Ui
             Color activeFg, Color subduedFg, Color shadowFg,
             bool useStamp, Color stampBg,
             float scaleX, float scaleY, float angleDeg,
-            float enterDx, float enterDy, float enterScale, float enterScaleXMult, float popPeak, float chromAmt,
+            float enterDx, float enterDy, float enterScale, float enterScaleXMult, float enterScaleYMult, float enterAngleDeg,
+            float popPeak, float chromAmt,
             float stiffness, float damping, bool progressive, float driftPhase, float driftAmp)
         {
             node.InUse = true;
@@ -1324,6 +1696,8 @@ namespace YesMusic.Ui
             node.TargetY = ty;
             node.EnterScale = enterScale;
             node.EnterScaleXMult = enterScaleXMult;
+            node.EnterScaleYMult = enterScaleYMult;
+            node.EnterAngleDeg = enterAngleDeg;
             node.BaseScaleX = scaleX;
             node.BaseScaleY = scaleY;
             node.PopPeakScale = popPeak;
@@ -1347,6 +1721,10 @@ namespace YesMusic.Ui
             node.VelScale = 0f;
             node.CurStretchX = enterScaleXMult;
             node.VelStretchX = 0f;
+            node.CurStretchY = enterScaleYMult;
+            node.VelStretchY = 0f;
+            node.CurAngle = angleDeg + enterAngleDeg;
+            node.VelAngle = 0f;
             node.CurOpacity = progressive ? 0.02f : 0f;
             node.VelOpacity = 0f;
             node.GlowAmount = 0f;
@@ -1364,9 +1742,9 @@ namespace YesMusic.Ui
 
             node.Holder.Size = new Size(w, h);
             node.Holder.Position = new Position(node.CurX, node.CurY);
-            node.Holder.Scale = new Vector3(scaleX * node.CurScale * enterScaleXMult, scaleY * node.CurScale, 1f);
+            node.Holder.Scale = new Vector3(scaleX * node.CurScale * enterScaleXMult, scaleY * node.CurScale * enterScaleYMult, 1f);
             node.Holder.Opacity = 0f;
-            node.Holder.Orientation = new Rotation(new Radian(new Degree(angleDeg)), PositionAxis.Z);
+            node.Holder.Orientation = new Rotation(new Radian(new Degree(node.CurAngle)), PositionAxis.Z);
 
             if (useStamp)
             {
@@ -1457,6 +1835,8 @@ namespace YesMusic.Ui
                 StepSpring(ref node.CurY, ref node.VelY, node.TargetY, node.SpringStiffness, node.SpringDamping + 2f, dt);
                 StepSpring(ref node.CurScale, ref node.VelScale, targetScale, 320f, node.SpringDamping, dt);
                 StepSpring(ref node.CurStretchX, ref node.VelStretchX, 1.0f, 300f, 22f, dt);
+                StepSpring(ref node.CurStretchY, ref node.VelStretchY, 1.0f, 300f, 22f, dt);
+                StepSpring(ref node.CurAngle, ref node.VelAngle, node.BaseAngleDeg, node.SpringStiffness, node.SpringDamping, dt);
                 StepSpring(ref node.CurOpacity, ref node.VelOpacity, targetOp, 460f, 30f, dt);
 
                 // Chromatic ghost decays after word hit impact
@@ -1485,7 +1865,7 @@ namespace YesMusic.Ui
                 }
 
                 float sx = node.BaseScaleX * node.CurScale * node.CurStretchX;
-                float sy = node.BaseScaleY * node.CurScale;
+                float sy = node.BaseScaleY * node.CurScale * node.CurStretchY;
                 if (Math.Abs(sx - node.LastSx) > 0.001f || Math.Abs(sy - node.LastSy) > 0.001f)
                 {
                     node.LastSx = sx;
@@ -1499,7 +1879,7 @@ namespace YesMusic.Ui
                     node.Holder.Opacity = node.CurOpacity;
                 }
 
-                float floatAngle = node.BaseAngleDeg + (currentlySung ? (float)Math.Sin(phase * 0.6f) * 1.4f : 0f);
+                float floatAngle = node.CurAngle + (currentlySung ? (float)Math.Sin(phase * 0.6f) * 1.4f : 0f);
                 if (Math.Abs(floatAngle - node.LastAngle) > 0.08f)
                 {
                     node.LastAngle = floatAngle;

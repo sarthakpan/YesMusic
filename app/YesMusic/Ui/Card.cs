@@ -56,10 +56,10 @@ namespace YesMusic.Ui
             }
             frame.Add(thumb);
 
-            kindBadge = Widgets.Label("", 11, Color.White);
-            kindBadge.BackgroundColor = new Color(0.08f, 0.09f, 0.14f, 0.90f);
+            kindBadge = Widgets.Label("", 14, Color.White);
+            kindBadge.BackgroundColor = new Color(0.08f, 0.09f, 0.14f, 0.92f);
             Widgets.Round(kindBadge, 8);
-            kindBadge.Position = new Position(18, width - 34);
+            kindBadge.Position = new Position(18, width - 38);
             frame.Add(kindBadge);
             UpdateKindBadge(item);
 

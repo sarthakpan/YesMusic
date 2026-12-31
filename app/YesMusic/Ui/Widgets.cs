@@ -113,7 +113,7 @@ namespace YesMusic.Ui
 
         public static ImageView Icon(string name, int size, Color color = null)
         {
-            int px = System.Math.Max(48, size * 2);
+            int px = System.Math.Max(64, size * 3);
             var iv = new ImageView
             {
                 ResourceUrl = Theme.Icon(name),
@@ -127,8 +127,8 @@ namespace YesMusic.Ui
 
         public static ImageView Artwork(int width, int height, float radius = 0f, Color bg = null)
         {
-            int pxW = System.Math.Min(1080, System.Math.Max(128, width * 2));
-            int pxH = System.Math.Min(1080, System.Math.Max(128, height * 2));
+            int pxW = System.Math.Min(1280, System.Math.Max(192, width * 3));
+            int pxH = System.Math.Min(1280, System.Math.Max(192, height * 3));
             var iv = new ImageView
             {
                 Size = new Size(width, height),

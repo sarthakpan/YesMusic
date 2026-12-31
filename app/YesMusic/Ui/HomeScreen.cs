@@ -280,13 +280,17 @@ namespace YesMusic.Ui
                 },
                 new Section
                 {
-                    Key = "playlists", Title = T("Playlists"), Icon = "view_list", CacheKey = "music-playlists", Shelves = true, RefreshOnOpen = true,
+                    Key = "playlists", Title = T("Playlists"), Icon = "view_list",
+                    CacheKey = YouTube.SignedIn() ? "music-playlists-v2-auth" : "music-playlists-v2",
+                    Shelves = true, RefreshOnOpen = true,
                     Loader = c => YouTube.BrowsePlaylistsAsync(),
                     EmptyText = T("Your YouTube Music playlists and curated mixes."),
                 },
                 new Section
                 {
-                    Key = "library", Title = T("Library"), Icon = "music", CacheKey = "music-library", Shelves = true, RefreshOnOpen = true,
+                    Key = "library", Title = T("Library"), Icon = "music",
+                    CacheKey = YouTube.SignedIn() ? "music-library-v2-auth" : "music-library-v2",
+                    Shelves = true, RefreshOnOpen = true,
                     Loader = c => YouTube.BrowseLibraryAsync(),
                     EmptyText = T("Your library, liked songs, and recently played history."),
                 },

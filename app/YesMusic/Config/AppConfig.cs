@@ -46,6 +46,7 @@ namespace YesMusic.Config
         public int CaptionBackground = 2;      // index in CaptionBackgrounds
         // Audio language for dubbed videos ("" = the original track).
         public string AudioLang = "";
+        public bool StartInLyricsMode = false;
 
         public static readonly float[] CaptionSizes = { 32f, 40f, 50f, 62f };
         public static readonly string[] CaptionSizeLabels = { "Small", "Medium", "Large", "Extra large" };
@@ -274,6 +275,7 @@ namespace YesMusic.Config
                 Player.CaptionBackground = Math.Max(0, Math.Min(PlayerOptions.CaptionBackgrounds.Length - 1,
                                                                 (int)Json.Num(p, "captionBackground", Player.CaptionBackground)));
                 Player.AudioLang = Json.Str(p, "audioLang", Player.AudioLang);
+                Player.StartInLyricsMode = Json.Bool(p, "startInLyricsMode", Player.StartInLyricsMode);
             }
         }
 
@@ -316,6 +318,7 @@ namespace YesMusic.Config
                     ["captionSize"] = Player.CaptionSize,
                     ["captionBackground"] = Player.CaptionBackground,
                     ["audioLang"] = Player.AudioLang,
+                    ["startInLyricsMode"] = Player.StartInLyricsMode,
                 },
             };
         }

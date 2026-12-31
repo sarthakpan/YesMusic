@@ -195,6 +195,7 @@ namespace YesMusic.Data
                 _cachedSignedInHome = null;
                 _cachedSignedInHomeAt = DateTime.MinValue;
             }
+            LocalStore.ClearFeeds();
             OnAccountChanged?.Invoke();
         }
 
@@ -329,9 +330,11 @@ namespace YesMusic.Data
             return ("", "1.20231201.01.00");
         }
 
-        public static async Task<FeedPage> SearchMusicAsync(string query)
+        public static Task<FeedPage> SearchMusicAsync(string query) => SearchMusicAsync(query, null, null);
+
+        public static async Task<FeedPage> SearchMusicAsync(string query, string searchParams, string continuation = null)
         {
-            Tizen.Log.Info("YesMusic", $"SearchMusicAsync: query={query}");
+            Tizen.Log.Info("YesMusic", $"SearchMusicAsync: query={query}, params={searchParams}, cont={(continuation?.Length ?? 0)}");
             try
             {
                 var (visitor, version) = await EnsureVisitorDataAsync();
@@ -347,9 +350,20 @@ namespace YesMusic.Data
                             ["gl"] = Region ?? "IN",
                             ["visitorData"] = visitor
                         }
-                    },
-                    ["query"] = query ?? "top songs"
+                    }
                 };
+                if (!string.IsNullOrEmpty(continuation))
+                {
+                    req["continuation"] = continuation;
+                }
+                else
+                {
+                    req["query"] = query ?? "top songs";
+                    if (!string.IsNullOrEmpty(searchParams))
+                    {
+                        req["params"] = searchParams;
+                    }
+                }
 
                 string body = Json.Write(req);
                 using (var content = new StringContent(body, Encoding.UTF8, "application/json"))
@@ -373,21 +387,22 @@ namespace YesMusic.Data
                         Tizen.Log.Info("YesMusic", $"SearchMusicAsync: response length={raw.Length}");
                         object root = Json.Parse(raw);
                         var page = ParseMusicSearch(root);
-                        Tizen.Log.Info("YesMusic", $"SearchMusicAsync: parsed page - Items={page.Items.Count}");
-                        if (page != null && page.Items.Count > 0) return page;
+                        Tizen.Log.Info("YesMusic", $"SearchMusicAsync: parsed Items={page.Items.Count}, Chips={page.Chips.Count}, HasCont={!string.IsNullOrEmpty(page.Continuation)}");
+                        return page;
                     }
                     else
                     {
                         string err = await res.Content.ReadAsStringAsync();
                         Tizen.Log.Error("YesMusic", $"SearchMusicAsync: error {res.StatusCode} - {err}");
+                        return new FeedPage { Error = $"HTTP {(int)res.StatusCode}" };
                     }
                 }
             }
             catch (Exception ex)
             {
                 Tizen.Log.Error("YesMusic", "SearchMusic: " + ex.Message);
+                return new FeedPage { Error = ex.Message };
             }
-            return null;
         }
 
         public static async Task<FeedPage> BrowseMusicAsync(string browseId, string browseParams = null, string continuation = null)
@@ -556,7 +571,10 @@ namespace YesMusic.Data
             return result;
         }
 
-        private static async Task<FeedPage> BrowseTvMusicHomeAsync(string continuation = "")
+        private static Task<FeedPage> BrowseTvMusicHomeAsync(string continuation = "") =>
+            BrowseTvBrowseAsync("FEtopics_music", continuation);
+
+        private static async Task<FeedPage> BrowseTvBrowseAsync(string browseId, string continuation = "")
         {
             try
             {
@@ -592,7 +610,7 @@ namespace YesMusic.Data
                     }
                 };
                 if (!string.IsNullOrEmpty(continuation)) payload["continuation"] = continuation;
-                else payload["browseId"] = "FEtopics_music";
+                else payload["browseId"] = browseId ?? "FEtopics_music";
 
                 var msg = new HttpRequestMessage(HttpMethod.Post, "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false");
                 msg.Headers.TryAddWithoutValidation("User-Agent", tvUa);
@@ -607,7 +625,7 @@ namespace YesMusic.Data
             }
             catch (Exception ex)
             {
-                Tizen.Log.Error("YesMusic", "BrowseTvMusicHomeAsync: " + ex.Message);
+                Tizen.Log.Error("YesMusic", $"BrowseTvBrowseAsync({browseId}): " + ex.Message);
                 return null;
             }
         }
@@ -660,7 +678,7 @@ namespace YesMusic.Data
             if (string.IsNullOrEmpty(plId)) plId = Json.Str(watchPl, "playlistId");
             string browseId = Json.Str(browseEp, "browseId");
             if (string.IsNullOrEmpty(plId) && !string.IsNullOrEmpty(browseId) &&
-                (browseId.StartsWith("VL") || browseId.StartsWith("PL") || browseId.StartsWith("MPRE") || browseId.StartsWith("OLAK")))
+                (browseId.StartsWith("VL") || browseId.StartsWith("PL") || browseId.StartsWith("MPRE") || browseId.StartsWith("OLAK") || browseId == "LM" || browseId == "LL"))
             {
                 plId = browseId;
             }
@@ -1405,10 +1423,49 @@ namespace YesMusic.Data
             return list;
         }
 
+        private static string ExtractSearchContinuation(object container)
+        {
+            var conts = Json.Arr(container, "continuations");
+            if (conts == null || conts.Count == 0) return "";
+            object ncd = Json.Obj(conts[0], "nextContinuationData");
+            return ncd != null ? Json.Str(ncd, "continuation") : "";
+        }
+
         private static FeedPage ParseMusicSearch(object root)
         {
             var page = new FeedPage();
             if (root == null) return page;
+
+            object contWrap = Json.Obj(root, "continuationContents");
+            if (contWrap != null)
+            {
+                object shelfCont = Json.Obj(contWrap, "musicShelfContinuation");
+                if (shelfCont != null)
+                {
+                    var itemsArr = Json.Arr(shelfCont, "contents");
+                    if (itemsArr != null)
+                    {
+                        foreach (object o in itemsArr)
+                        {
+                            var item = ParseMusicItem(o);
+                            if (item != null) page.Items.Add(item);
+                        }
+                    }
+                    page.Continuation = ExtractSearchContinuation(shelfCont);
+                    return page;
+                }
+
+                object secListCont = Json.Obj(contWrap, "sectionListContinuation");
+                if (secListCont != null)
+                {
+                    ParseSearchSectionList(secListCont, page);
+                    if (string.IsNullOrEmpty(page.Continuation))
+                    {
+                        page.Continuation = ExtractSearchContinuation(secListCont);
+                    }
+                    return page;
+                }
+            }
 
             object contents = Json.Obj(root, "contents");
             object tabbed = Json.Obj(contents, "tabbedSearchResultsRenderer");
@@ -1418,79 +1475,126 @@ namespace YesMusic.Data
             object tab = Json.Obj(tabs[0], "tabRenderer");
             object tabContent = Json.Obj(tab, "content");
             object sectionList = Json.Obj(tabContent, "sectionListRenderer");
-            var sections = Json.Arr(sectionList, "contents");
+            if (sectionList == null) return page;
 
-            if (sections != null)
+            object chipCloud = Json.Obj(Json.Obj(sectionList, "header"), "chipCloudRenderer");
+            var rawChips = Json.Arr(chipCloud, "chips");
+            if (rawChips != null)
             {
-                foreach (object sec in sections)
+                foreach (object c in rawChips)
                 {
-                    // 1. Top result / artist card
-                    object cardShelf = Json.Obj(sec, "musicCardShelfRenderer");
-                    if (cardShelf != null)
+                    object cr = Json.Obj(c, "chipCloudChipRenderer");
+                    if (cr == null) continue;
+                    var textRuns = Json.Arr(Json.Obj(cr, "text"), "runs");
+                    string chipName = "";
+                    if (textRuns != null && textRuns.Count > 0)
                     {
-                        var cardContents = Json.Arr(cardShelf, "contents");
-                        if (cardContents != null)
+                        var sb = new StringBuilder();
+                        foreach (object tr in textRuns) sb.Append(Json.Str(tr, "text"));
+                        chipName = sb.ToString();
+                    }
+                    if (string.IsNullOrEmpty(chipName)) chipName = Json.Str(Json.Obj(cr, "text"), "simpleText");
+                    string chipParams = Json.Str(Json.Obj(Json.Obj(cr, "navigationEndpoint"), "searchEndpoint"), "params");
+                    if (!string.IsNullOrEmpty(chipName) && !string.IsNullOrEmpty(chipParams))
+                    {
+                        page.Chips.Add((chipName, chipParams));
+                    }
+                }
+            }
+
+            ParseSearchSectionList(sectionList, page);
+            if (string.IsNullOrEmpty(page.Continuation))
+            {
+                page.Continuation = ExtractSearchContinuation(sectionList);
+            }
+            return page;
+        }
+
+        private static void ParseSearchSectionList(object sectionList, FeedPage page)
+        {
+            var sections = Json.Arr(sectionList, "contents");
+            if (sections == null) return;
+
+            foreach (object sec in sections)
+            {
+                // 1. Top result / artist card + featured tracks
+                object cardShelf = Json.Obj(sec, "musicCardShelfRenderer");
+                if (cardShelf != null)
+                {
+                    var hero = ParseMusicItem(cardShelf);
+                    if (hero != null) page.Items.Add(hero);
+                    var cardContents = Json.Arr(cardShelf, "contents");
+                    if (cardContents != null)
+                    {
+                        foreach (object o in cardContents)
                         {
-                            foreach (object o in cardContents)
-                            {
-                                var item = ParseMusicItem(o);
-                                if (item != null) page.Items.Add(item);
-                            }
+                            var item = ParseMusicItem(o);
+                            if (item != null) page.Items.Add(item);
                         }
                     }
+                }
 
-                    // 2. musicShelfRenderer
-                    object shelf = Json.Obj(sec, "musicShelfRenderer");
-                    if (shelf != null)
+                // 2. musicShelfRenderer (category tabs also store continuation right here)
+                object shelf = Json.Obj(sec, "musicShelfRenderer");
+                if (shelf != null)
+                {
+                    var secArr = Json.Arr(shelf, "contents");
+                    if (secArr != null)
                     {
-                        var secArr = Json.Arr(shelf, "contents");
-                        if (secArr != null)
+                        foreach (object o in secArr)
                         {
-                            foreach (object o in secArr)
-                            {
-                                var item = ParseMusicItem(o);
-                                if (item != null) page.Items.Add(item);
-                            }
+                            var item = ParseMusicItem(o);
+                            if (item != null) page.Items.Add(item);
                         }
                     }
-
-                    // 3. itemSectionRenderer
-                    object itemSec = Json.Obj(sec, "itemSectionRenderer");
-                    if (itemSec != null)
+                    if (string.IsNullOrEmpty(page.Continuation))
                     {
-                        var itemsArr = Json.Arr(itemSec, "contents");
-                        if (itemsArr != null)
+                        page.Continuation = ExtractSearchContinuation(shelf);
+                    }
+                }
+
+                // 3. itemSectionRenderer
+                object itemSec = Json.Obj(sec, "itemSectionRenderer");
+                if (itemSec != null)
+                {
+                    var itemsArr = Json.Arr(itemSec, "contents");
+                    if (itemsArr != null)
+                    {
+                        foreach (object o in itemsArr)
                         {
-                            foreach (object o in itemsArr)
+                            var item = ParseMusicItem(o);
+                            if (item != null)
                             {
-                                var item = ParseMusicItem(o);
-                                if (item != null) page.Items.Add(item);
-                                else
+                                page.Items.Add(item);
+                            }
+                            else
+                            {
+                                object innerShelf = Json.Obj(o, "musicShelfRenderer");
+                                if (innerShelf != null)
                                 {
-                                    object innerShelf = Json.Obj(o, "musicShelfRenderer");
-                                    if (innerShelf != null)
+                                    var innerArr = Json.Arr(innerShelf, "contents");
+                                    if (innerArr != null)
                                     {
-                                        var innerArr = Json.Arr(innerShelf, "contents");
-                                        if (innerArr != null)
+                                        foreach (object io in innerArr)
                                         {
-                                            foreach (object io in innerArr)
-                                            {
-                                                var iItem = ParseMusicItem(io);
-                                                if (iItem != null) page.Items.Add(iItem);
-                                            }
+                                            var iItem = ParseMusicItem(io);
+                                            if (iItem != null) page.Items.Add(iItem);
                                         }
+                                    }
+                                    if (string.IsNullOrEmpty(page.Continuation))
+                                    {
+                                        page.Continuation = ExtractSearchContinuation(innerShelf);
                                     }
                                 }
                             }
                         }
                     }
-
-                    // 4. Direct item
-                    var direct = ParseMusicItem(sec);
-                    if (direct != null) page.Items.Add(direct);
                 }
+
+                // 4. Direct item
+                var direct = ParseMusicItem(sec);
+                if (direct != null) page.Items.Add(direct);
             }
-            return page;
         }
 
         private static VideoItem ParseMusicItem(object obj)
@@ -1558,6 +1662,10 @@ namespace YesMusic.Data
             }
 
             object nav = Json.Obj(r, "navigationEndpoint") ?? Json.Obj(r, "onTap");
+            if (nav == null && titleRuns != null && titleRuns.Count > 0)
+            {
+                nav = Json.Obj(titleRuns[0], "navigationEndpoint");
+            }
             string vid = Json.Str(Json.Obj(nav, "watchEndpoint"), "videoId");
             string plId = Json.Str(Json.Obj(nav, "watchPlaylistEndpoint"), "playlistId");
             if (string.IsNullOrEmpty(plId)) plId = Json.Str(Json.Obj(nav, "watchEndpoint"), "playlistId");
@@ -1690,9 +1798,9 @@ namespace YesMusic.Data
 
         public static Task<FeedPage> Search(string query, string continuation = "")
         {
-            return Task.Run(() =>
+            return Task.Run(async () =>
             {
-                var page = SearchMusicAsync(query).Result;
+                var page = await SearchMusicAsync(query, null, continuation);
                 if (page != null && page.Items.Count > 0) return page;
                 return new FeedPage { Items = new List<VideoItem>() };
             });
@@ -1954,19 +2062,6 @@ namespace YesMusic.Data
             });
         }
 
-        public static readonly List<VideoItem> KnownUserPlaylists = new List<VideoItem>
-        {
-            new VideoItem { Id = "LM", PlaylistId = "LM", Kind = "playlist", Title = "Liked Music", Channel = "Auto playlist", Thumbnail = "https://www.gstatic.com/youtube/media/ytm/images/pvl/liked-music-@576.png" },
-            new VideoItem { Id = "PLS8VDMFKRdAoK3D_cGnhVqjfDXfjXqqi0", PlaylistId = "PLS8VDMFKRdAoK3D_cGnhVqjfDXfjXqqi0", Kind = "playlist", Title = "Bangla Macha", Channel = "Sarthak Pan • 10 tracks", Thumbnail = "https://i.ytimg.com/vi/I2Gz_PVrwJs/hqdefault.jpg" },
-            new VideoItem { Id = "PLS8VDMFKRdAqiNKjnMi4988SxODYKCBEO", PlaylistId = "PLS8VDMFKRdAqiNKjnMi4988SxODYKCBEO", Kind = "playlist", Title = "dance", Channel = "Sarthak Pan • 1 track", Thumbnail = "https://i.ytimg.com/vi/SK_qPX1mj7g/hqdefault.jpg" },
-            new VideoItem { Id = "PLS8VDMFKRdAowKZ8x188c7pRPkdyKumbz", PlaylistId = "PLS8VDMFKRdAowKZ8x188c7pRPkdyKumbz", Kind = "playlist", Title = "English My Choice", Channel = "Sarthak Pan • 82 tracks", Thumbnail = "https://i.ytimg.com/vi/7wtfhZwyrcc/hqdefault.jpg" },
-            new VideoItem { Id = "PLS8VDMFKRdArS0blRSe213Y4xecjBrnOW", PlaylistId = "PLS8VDMFKRdArS0blRSe213Y4xecjBrnOW", Kind = "playlist", Title = "bangla", Channel = "Sarthak Pan • 74 tracks", Thumbnail = "https://i.ytimg.com/vi/O1sVmvQE2XM/hqdefault.jpg" },
-            new VideoItem { Id = "PLizEqzsgQvPp8kTHGV9o6bjkz6t0TJtjm", PlaylistId = "PLizEqzsgQvPp8kTHGV9o6bjkz6t0TJtjm", Kind = "playlist", Title = "Arijit Singh All Songs", Channel = "SH Rakib • 521 tracks", Thumbnail = "https://i.ytimg.com/vi/Zlqf9cuaOBw/hqdefault.jpg" },
-            new VideoItem { Id = "PLS8VDMFKRdAqMgPUSazlv2bOPqR4aSNN4", PlaylistId = "PLS8VDMFKRdAqMgPUSazlv2bOPqR4aSNN4", Kind = "playlist", Title = "hindi", Channel = "Sarthak Pan • 14 tracks", Thumbnail = "https://i.ytimg.com/vi/4RBKy_1ryiM/hqdefault.jpg" },
-            new VideoItem { Id = "PLS8VDMFKRdAp5hYfxvHdTTZ-NxLkKQ6v1", PlaylistId = "PLS8VDMFKRdAp5hYfxvHdTTZ-NxLkKQ6v1", Kind = "playlist", Title = "Turkish", Channel = "Sarthak Pan • 18 tracks", Thumbnail = "https://i.ytimg.com/vi/LlhfISEXdR8/hqdefault.jpg" },
-            new VideoItem { Id = "PLS8VDMFKRdApigt-wW4DZ2j2hYT3FCh2m", PlaylistId = "PLS8VDMFKRdApigt-wW4DZ2j2hYT3FCh2m", Kind = "playlist", Title = "Guitar", Channel = "Sarthak Pan • 25 tracks", Thumbnail = "https://i.ytimg.com/vi/4RBKy_1ryiM/hqdefault.jpg" }
-        };
-
         public static async Task<List<VideoItem>> FetchChannelPlaylistsAsync(string channelId)
         {
             var list = new List<VideoItem>();
@@ -2122,25 +2217,92 @@ namespace YesMusic.Data
             return null;
         }
 
-        public static async Task<FeedPage> BrowsePlaylistsAsync()
+        private static async Task<(List<VideoItem> Playlists, List<Shelf> ExtraShelves)> CollectSignedInPlaylistsAsync()
         {
-            var page = new FeedPage { Title = "Playlists" };
-            var seenTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var userPlaylists = new List<VideoItem>();
+            var extraShelves = new List<Shelf>();
             var seenPlIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             void AddPlaylist(VideoItem pl)
             {
-                if (pl != null && !string.IsNullOrEmpty(pl.Id) && seenPlIds.Add(pl.Id))
+                if (pl == null || string.IsNullOrEmpty(pl.Id)) return;
+                string norm = pl.Id.StartsWith("VL", StringComparison.OrdinalIgnoreCase) ? pl.Id.Substring(2) : pl.Id;
+                if (seenPlIds.Add(norm))
                 {
                     userPlaylists.Add(pl);
                 }
             }
 
-            foreach (var pl in KnownUserPlaylists)
+            if (!SignedIn()) return (userPlaylists, extraShelves);
+
+            // Query authenticated TV library & playlist shelves for whoever is currently signed in.
+            foreach (string browseId in new[] { "FEplaylist_aggregation", "FElibrary" })
             {
-                AddPlaylist(pl);
+                try
+                {
+                    var tvLib = await BrowseTvBrowseAsync(browseId);
+                    if (tvLib != null)
+                    {
+                        foreach (var s in tvLib.Shelves)
+                        {
+                            foreach (var it in s.Items)
+                            {
+                                if (it.IsList) AddPlaylist(it);
+                            }
+                            if (s.Items.Count > 0 && browseId == "FElibrary")
+                            {
+                                extraShelves.Add(s);
+                            }
+                        }
+                    }
+                }
+                catch { }
             }
+
+            try
+            {
+                FeedPage nativeLib = await Task.Run(() => ToPage(Call(NativeCore.YtBrowse("FElibrary", ""))));
+                if (nativeLib != null)
+                {
+                    foreach (var s in nativeLib.Shelves)
+                    {
+                        foreach (var it in s.Items)
+                        {
+                            if (it.IsList) AddPlaylist(it);
+                        }
+                    }
+                    foreach (var it in nativeLib.Items)
+                    {
+                        if (it.IsList) AddPlaylist(it);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Tizen.Log.Error("YesMusic", "CollectSignedInPlaylists nativeLib: " + ex.Message);
+            }
+
+            // Include "Liked Music" card for the signed-in account if not already returned above.
+            if (!seenPlIds.Contains("LM") && !seenPlIds.Contains("LL"))
+            {
+                AddPlaylist(new VideoItem
+                {
+                    Id = "LM",
+                    PlaylistId = "LM",
+                    Kind = "playlist",
+                    Title = "Liked Music",
+                    Channel = "Auto playlist",
+                    Thumbnail = "https://www.gstatic.com/youtube/media/ytm/images/pvl/liked-music-@576.png"
+                });
+            }
+
+            return (userPlaylists, extraShelves);
+        }
+
+        public static async Task<FeedPage> BrowsePlaylistsAsync()
+        {
+            var page = new FeedPage { Title = "Playlists" };
+            var seenTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             if (SignedIn())
             {
@@ -2169,28 +2331,13 @@ namespace YesMusic.Data
 
                 try
                 {
-                    var plPage = await BrowseMusicAsync("FEmusic_liked_playlists");
-                    if (plPage != null)
+                    var (userPlaylists, _) = await CollectSignedInPlaylistsAsync();
+                    if (userPlaylists.Count > 0 && seenTitles.Add("Your Playlists"))
                     {
-                        foreach (var s in plPage.Shelves)
-                        {
-                            foreach (var it in s.Items)
-                            {
-                                if (it.IsList) AddPlaylist(it);
-                            }
-                        }
-                        foreach (var it in plPage.Items)
-                        {
-                            if (it.IsList) AddPlaylist(it);
-                        }
+                        page.Shelves.Add(new Shelf { Title = "Your Playlists", Items = userPlaylists });
                     }
                 }
                 catch { }
-            }
-
-            if (userPlaylists.Count > 0 && seenTitles.Add("Your Playlists"))
-            {
-                page.Shelves.Add(new Shelf { Title = "Your Playlists", Items = userPlaylists });
             }
 
             try
@@ -2232,7 +2379,7 @@ namespace YesMusic.Data
             var libPage = new FeedPage { Title = "Library" };
             var seenTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // 1. Recently Played local history + synced YouTube Watch History (across mobile, browser, and TV)
+            // 1. Recently Played local history (specific to this TV device)
             try
             {
                 var localItems = LocalStore.LoadHistory();
@@ -2246,115 +2393,58 @@ namespace YesMusic.Data
                 Tizen.Log.Error("YesMusic", "BrowseLibraryAsync history: " + ex.Message);
             }
 
-            if (SignedIn())
+            if (!SignedIn())
             {
-                try
+                return libPage;
+            }
+
+            // 2. Signed-in user's YouTube Watch History
+            try
+            {
+                var cloudHist = await BrowseHistoryAsync();
+                if (cloudHist != null)
                 {
-                    var cloudHist = await BrowseHistoryAsync();
-                    if (cloudHist != null)
+                    foreach (var s in cloudHist.Shelves)
                     {
-                        foreach (var s in cloudHist.Shelves)
+                        if (!string.Equals(s.Title, "Recently Played", StringComparison.OrdinalIgnoreCase) &&
+                            s.Items.Count > 0 && seenTitles.Add(s.Title))
                         {
-                            if (!string.Equals(s.Title, "Recently Played", StringComparison.OrdinalIgnoreCase) &&
-                                s.Items.Count > 0 && seenTitles.Add(s.Title))
-                            {
-                                libPage.Shelves.Add(s);
-                            }
+                            libPage.Shelves.Add(s);
                         }
                     }
                 }
-                catch (Exception ex)
-                {
-                    Tizen.Log.Error("YesMusic", "BrowseLibraryAsync cloud history: " + ex.Message);
-                }
+            }
+            catch (Exception ex)
+            {
+                Tizen.Log.Error("YesMusic", "BrowseLibraryAsync cloud history: " + ex.Message);
             }
 
-            var userPlaylists = new List<VideoItem>();
-            var seenPlIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            void AddPlaylist(VideoItem pl)
+            // 3. Signed-in user's own Playlists & Library shelves (strictly scoped to active OAuth account)
+            try
             {
-                if (pl != null && !string.IsNullOrEmpty(pl.Id) && seenPlIds.Add(pl.Id))
+                var (userPlaylists, extraShelves) = await CollectSignedInPlaylistsAsync();
+                if (userPlaylists.Count > 0 && seenTitles.Add("Saved Playlists"))
                 {
-                    userPlaylists.Add(pl);
-                }
-            }
-
-            // Always add the user's known playlists
-            foreach (var pl in KnownUserPlaylists)
-            {
-                AddPlaylist(pl);
-            }
-
-            if (SignedIn())
-            {
-                // Dynamic discovery of any additional user playlists from channel
-                try
-                {
-                    var chPlaylists = await FetchChannelPlaylistsAsync("UC-SMUd8cLaOI4qyuoPjoPeQ");
-                    foreach (var pl in chPlaylists) AddPlaylist(pl);
-                }
-                catch (Exception ex)
-                {
-                    Tizen.Log.Error("YesMusic", "FetchChannelPlaylistsAsync error: " + ex.Message);
-                }
-
-                // Dynamic discovery from TV client FElibrary
-                try
-                {
-                    FeedPage nativeLib = await Task.Run(() => ToPage(Call(NativeCore.YtBrowse("FElibrary", ""))));
-                    if (nativeLib != null)
+                    libPage.Shelves.Insert(0, new Shelf
                     {
-                        foreach (var s in nativeLib.Shelves)
-                        {
-                            if (s.Items.Count > 0 && seenTitles.Add(s.Title))
-                            {
-                                libPage.Shelves.Add(s);
-                            }
-                        }
-                        if (nativeLib.Items.Count > 0)
-                        {
-                            foreach (var it in nativeLib.Items)
-                            {
-                                if (it.IsList) AddPlaylist(it);
-                            }
-                        }
+                        Title = "Saved Playlists",
+                        Items = userPlaylists
+                    });
+                }
+                foreach (var s in extraShelves)
+                {
+                    if (s.Items.Count > 0 && seenTitles.Add(s.Title))
+                    {
+                        libPage.Shelves.Add(s);
                     }
                 }
-                catch (Exception ex)
-                {
-                    Tizen.Log.Error("YesMusic", "BrowseLibraryAsync nativeLib: " + ex.Message);
-                }
-
-                // Dynamic discovery from FEmusic_liked_playlists
-                try
-                {
-                    var plPage = await BrowseMusicAsync("FEmusic_liked_playlists");
-                    if (plPage != null && plPage.Shelves.Count > 0)
-                    {
-                        foreach (var s in plPage.Shelves)
-                        {
-                            foreach (var it in s.Items)
-                            {
-                                if (it.IsList) AddPlaylist(it);
-                            }
-                        }
-                    }
-                }
-                catch { }
             }
-
-            // Insert "Saved Playlists" shelf
-            if (userPlaylists.Count > 0 && seenTitles.Add("Saved Playlists"))
+            catch (Exception ex)
             {
-                libPage.Shelves.Insert(0, new Shelf
-                {
-                    Title = "Saved Playlists",
-                    Items = userPlaylists
-                });
+                Tizen.Log.Error("YesMusic", "BrowseLibraryAsync signed-in playlists: " + ex.Message);
             }
 
-            // Also load Liked Songs individual tracks as a shelf (via "LM" so all VLLM/VLLL/LL fallbacks run)
+            // 4. Signed-in user's Liked Songs ("LM" / "VLLM" / "LL")
             try
             {
                 var lmPage = await PlaylistPage("LM");

@@ -249,7 +249,7 @@ namespace YesMusic.Ui
                 rowView.Add(idxLabel);
 
                 // Track thumbnail
-                string tThumb = YouTube.UpgradeThumb(track.Thumbnail, track.Id, 256);
+                string tThumb = YouTube.UpgradeThumb(track.Thumbnail, track.Id, 544);
                 var thumb = Widgets.Artwork(54, 54, 10);
                 thumb.Position = new Position(64, 10);
                 thumb.ResourceUrl = tThumb;

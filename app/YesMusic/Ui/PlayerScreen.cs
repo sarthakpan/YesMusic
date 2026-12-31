@@ -31,6 +31,8 @@ namespace YesMusic.Ui
         private static string loopVideoId;   // loop survives the player restart that replays the video
         private static bool persistentLyricsMode;
 
+        internal static void ResetPersistentLyricsMode() => persistentLyricsMode = false;
+
         private enum Focus { Hidden, Actions, Timeline, Buttons, Secondary, Suggestions, Panel, Info, UpNext, Queue }
         private enum Social { Channel, Subscribe, Like, Dislike }
 
@@ -112,7 +114,15 @@ namespace YesMusic.Ui
         private readonly KineticLyricsView kineticLyricsView;
         private readonly View lyricsMinimalBar, lyricsMinimalTrack, lyricsMinimalFill;
         private readonly TextLabel lyricsMinimalTitle, lyricsMinimalTime;
+        private readonly View lyricsDrawerBar;
+        private readonly List<SecondaryPill> lyricsDrawerPills = new List<SecondaryPill>();
+        private SecondaryPill lyricsDrawerPlayPill;
         private bool lyricsMode;
+        private bool lyricsDrawerOpen;
+        private int lyricsDrawerRow = 1; // 0 = quick action pills, 1 = queue list
+        private int lyricsDrawerActionIdx = 0;
+        private DateTime lyricsBarUntil;
+        private bool initialLyricsApplied;
         private LyricsData currentLyrics;
         private bool lyricsLoading;
         private string lyricsLoadedForId;
@@ -190,6 +200,7 @@ namespace YesMusic.Ui
         private DateTime lastSave;
         private YouTube.WatchSyncSession watchSync;
         private string lastPlayIcon;
+        private int startGen;
 
         public VideoItem CurrentItem => item;
         public bool IsPlaying => stats.State == 3;
@@ -231,7 +242,7 @@ namespace YesMusic.Ui
             }
 
             // Dynamic Ambient Backdrop: Abstract reactive vector visualizer with SVG waves & 48 radial frequency rays
-            string thumbUrl = YouTube.UpgradeThumb(item.Thumbnail, item.Id, 720);
+            string thumbUrl = YouTube.UpgradeThumb(item.Thumbnail, item.Id, 1080);
             backdrop = new View { Size = new Size(1920, 1080), BackgroundColor = Theme.Background };
 
             var palette = Theme.GetAmbientPalette((item.Id ?? "") + (item.Title ?? "") + (item.Channel ?? ""));
@@ -435,9 +446,9 @@ namespace YesMusic.Ui
             repeatBtn.View.Add(repeatOneBadge);
             likeBtn = MakeButton(Action.Like, "thumb_up", afterPlayX + standardSize + gap + smallSize + gap, smallY, smallSize);
 
-            // Secondary Action Pills Row (Video Mode, Lyrics, Quality, Speed, Audio, Info, Stats)
-            videoPill = AddSecondaryPill(Action.VideoToggle, "live", T("Video"));
+            // Secondary Action Pills Row (Lyrics first for 1-down/OK quick launch, Video Mode, Quality, Speed, Audio, Info, Stats)
             AddSecondaryPill(Action.Lyrics, "lyrics", T("Lyrics"));
+            videoPill = AddSecondaryPill(Action.VideoToggle, "live", T("Video"));
             qualityPill = AddSecondaryPill(Action.Quality, "quality", $"{maxHeight}p");
             speedPill = AddSecondaryPill(Action.Speed, "speed", "1x");
             audioPill = AddSecondaryPill(Action.Audio, "audio_track", T("Audio"));
@@ -446,16 +457,16 @@ namespace YesMusic.Ui
             AddSecondaryPill(Action.Stats, "stats", T("Stats"));
             LayoutSecondaryPills();
 
-            // Right-Side Playing Next / Queue Panel
+            // Right-Side Playing Next / Queue Panel (shared between Player view and Lyrics Floating Drawer)
             queuePanel = Widgets.Rounded(Theme.Panel, 780, 970, 24);
             queuePanel.Position = new Position(1060, 55);
-            chrome.Add(queuePanel);
+            Root.Add(queuePanel);
 
             var queueHeader = Widgets.Label(T("Playing Next"), 28, Theme.Text, 400, 38);
             queueHeader.Position = new Position(36, 24);
             queuePanel.Add(queueHeader);
 
-            queueSubLabel = Widgets.Label(T("Queue & Upcoming Tracks"), 16, Theme.TextDim, 560, 24);
+            queueSubLabel = Widgets.Label(T("Queue & Upcoming Tracks"), 17, Theme.TextDim, 560, 24);
             queueSubLabel.Position = new Position(36, 64);
             queuePanel.Add(queueSubLabel);
 
@@ -465,14 +476,14 @@ namespace YesMusic.Ui
             queueContainer = new View { Position = new Position(0, 0), Size = new Size(744, 850) };
             queueClipView.Add(queueContainer);
 
-            // Current time badge placed in the queue header slot (and stays visible cleanly in video mode)
+            // Current time badge anchored inside the queue header
             clockBadge = Widgets.Rounded(new Color(0.0f, 0.94f, 1.0f, 0.12f), 116, 36, 12);
-            clockBadge.Position = new Position(1688, 79);
+            clockBadge.Position = new Position(628, 24);
             clockLabel = Widgets.Label("", 20, Theme.AccentCyan, 116, 36, ellipsis: false);
             clockLabel.HorizontalAlignment = HorizontalAlignment.Center;
             clockLabel.VerticalAlignment = VerticalAlignment.Center;
             clockBadge.Add(clockLabel);
-            chrome.Add(clockBadge);
+            queuePanel.Add(clockBadge);
 
             if (queueItems.Count > 0)
             {
@@ -537,6 +548,16 @@ namespace YesMusic.Ui
             lyricsMinimalBar.Add(lyricsMinimalTrack);
             lyricsMinimalBar.Hide();
             Root.Add(lyricsMinimalBar);
+
+            // Translucent floating action bar paired with the floating Queue inside Lyrics Mode
+            lyricsDrawerBar = Widgets.Rounded(new Color(0.05f, 0.06f, 0.10f, 0.92f), 780, 74, 20);
+            lyricsDrawerBar.Position = new Position(1060, 66);
+            AddLyricsDrawerPill("arrow_back", T("Player View"), 18);
+            lyricsDrawerPlayPill = AddLyricsDrawerPill("pause", T("Pause"), 208);
+            AddLyricsDrawerPill("fast_rewind", T("Sync -"), 382);
+            AddLyricsDrawerPill("fast_forward", T("Sync +"), 540);
+            lyricsDrawerBar.Hide();
+            Root.Add(lyricsDrawerBar);
 
             toast = Widgets.Label("", Theme.TitleSize - 2, Theme.Text, 0, 0);
             toast.BackgroundColor = Theme.Panel;
@@ -692,22 +713,29 @@ namespace YesMusic.Ui
                 visualizerTick.Tick += (s, e) => UiGuard.Tick("PlayerScreen.OnVisualizerTick", () => { OnVisualizerTick(); return true; });
                 visualizerTick.Start();
             }
-            if (currentLyrics == null && !lyricsLoading && ParseDurationMs(item?.Duration) > 15000)
+            bool wantLyricsEarly = persistentLyricsMode || App.Config.Player.StartInLyricsMode;
+            if (wantLyricsEarly && currentLyrics == null && !lyricsLoading && ParseDurationMs(item?.Duration) > 15000)
             {
                 UiGuard.Fire("PlayerScreen.LoadLyrics", () => LoadLyricsDataAsync(allowFallback: false));
             }
             if (player == IntPtr.Zero)
             {
                 UiGuard.Fire("PlayerScreen.Start", Start);
-                UiGuard.Fire("PlayerScreen.LoadSuggestions", LoadSuggestions);
-                UiGuard.Fire("PlayerScreen.LoadDetails", LoadDetails);
             }
             else
             {
                 UpdateChrome(DateTime.Now);
                 ApplyViewMode();
             }
-            if (persistentLyricsMode && App.MinimizedPlayer != this)
+            if (!initialLyricsApplied)
+            {
+                initialLyricsApplied = true;
+                if ((persistentLyricsMode || App.Config.Player.StartInLyricsMode) && App.MinimizedPlayer != this)
+                {
+                    EnterLyricsMode();
+                }
+            }
+            else if (persistentLyricsMode && App.MinimizedPlayer != this)
             {
                 EnterLyricsMode();
             }
@@ -724,8 +752,6 @@ namespace YesMusic.Ui
             if (player == IntPtr.Zero)
             {
                 UiGuard.Fire("PlayerScreen.Start", Start);
-                UiGuard.Fire("PlayerScreen.LoadSuggestions", LoadSuggestions);
-                UiGuard.Fire("PlayerScreen.LoadDetails", LoadDetails);
             }
         }
 
@@ -953,14 +979,11 @@ namespace YesMusic.Ui
 
         private async Task Start()
         {
+            int myGen = ++startGen;
             IntPtr window = App.EcoreWindow;
 #pragma warning disable CS0618
             int w = (int)Window.Instance.WindowSize.Width, h = (int)Window.Instance.WindowSize.Height;
 #pragma warning restore CS0618
-            if (App.Config.SponsorBlockEnabled && segments.Count == 0)
-            {
-                UiGuard.Fire("PlayerScreen.LoadSegments", LoadSegments);
-            }
             long start = resumeMs;
             resumeMs = 0;
             if (start > 0)
@@ -968,17 +991,22 @@ namespace YesMusic.Ui
                 Toast(T("Resuming at {0}", Format(start)));
                 noSkipUntil = DateTime.Now.AddSeconds(3);
             }
-            int height = maxHeight;
+            // Start Song Mode at lightweight <=360p so ESPlayer prepares audio rapidly; Video Mode uses maxHeight.
+            int streamHeight = videoMode ? maxHeight : Math.Min(maxHeight, 360);
             string codecs = App.Config.Player.Codecs;
             string audio = audioTrack;
-            ShowLoading(T("Loading..."), opaque: true);
-            if (audioEnvelope == null && !string.IsNullOrEmpty(item?.Id))
-            {
-                audioEnvelope = new AudioEnvelope(item.Id);
-            }
+            ShowLoading(T("Loading..."), opaque: !videoMode && !lyricsMode);
             await lastTeardown;
-            IntPtr created = await Task.Run(() => NativeCore.PlayerCreateYouTube(window, w, h, item.Id, height, codecs, start, audio));
-            if (closing)
+            if (closing || myGen != startGen)
+            {
+                return;
+            }
+            IntPtr created = await Task.Run(() => NativeCore.PlayerCreateYouTube(window, w, h, item.Id, streamHeight, codecs, start, audio));
+            if (created == IntPtr.Zero && !videoMode && streamHeight < maxHeight && !closing && myGen == startGen)
+            {
+                created = await Task.Run(() => NativeCore.PlayerCreateYouTube(window, w, h, item.Id, maxHeight, codecs, start, audio));
+            }
+            if (closing || myGen != startGen)
             {
                 Release(created);
                 return;
@@ -989,6 +1017,16 @@ namespace YesMusic.Ui
                 ShowError(YouTube.LastPlayError());
                 return;
             }
+            if (audioEnvelope == null && !string.IsNullOrEmpty(item?.Id))
+            {
+                audioEnvelope = new AudioEnvelope(item.Id);
+            }
+            if (App.Config.SponsorBlockEnabled && segments.Count == 0)
+            {
+                UiGuard.Fire("PlayerScreen.LoadSegments", LoadSegments);
+            }
+            UiGuard.Fire("PlayerScreen.LoadDetails", LoadDetails);
+            UiGuard.Fire("PlayerScreen.LoadSuggestions", LoadSuggestions);
             info = YouTube.Playback(player);
             live = info.Live;
             string finalTitle = !string.IsNullOrEmpty(info.Title) ? info.Title : (item?.Title ?? "");
@@ -1008,7 +1046,7 @@ namespace YesMusic.Ui
             metaLabel.Text = MetaLine();
             if (qualityPill != null)
             {
-                int qh = info.Current != null ? info.Current.Height : maxHeight;
+                int qh = !videoMode ? maxHeight : (info.Current != null ? info.Current.Height : maxHeight);
                 qualityPill.Label.Text = qh == 2160 ? "4K" : qh == 1440 ? "2K" : $"{qh}p";
             }
             if (audioPill != null)
@@ -1446,6 +1484,10 @@ namespace YesMusic.Ui
 
         private void HideLoading()
         {
+            if (videoMode || lyricsMode)
+            {
+                backdrop?.Hide();
+            }
             if (!stateLabel.Visibility)
             {
                 return;
@@ -1538,7 +1580,7 @@ namespace YesMusic.Ui
                 var border = Widgets.CreateFocusBorder(684, 82, 16, Theme.FocusRingCyan);
                 rowView.Add(border);
 
-                string qThumbUrl = YouTube.UpgradeThumb(qItem.Thumbnail, qItem.Id, 256);
+                string qThumbUrl = YouTube.UpgradeThumb(qItem.Thumbnail, qItem.Id, 544);
                 var qThumb = Widgets.Artwork(58, 58, 12);
                 qThumb.Position = new Position(12, 12);
                 qThumb.ResourceUrl = qThumbUrl;
@@ -1565,7 +1607,7 @@ namespace YesMusic.Ui
             if (queueRowViews.Count == 0) return;
             for (int i = 0; i < queueRowViews.Count; i++)
             {
-                bool f = focus == Focus.Queue && i == queueIndex;
+                bool f = (focus == Focus.Queue || (lyricsMode && lyricsDrawerOpen && lyricsDrawerRow == 1)) && i == queueIndex;
                 queueRowViews[i].BackgroundColor = f ? Theme.SurfaceFocused : Theme.SurfaceHigh;
                 queueRowViews[i].Scale = f ? new Vector3(1.02f, 1.02f, 1f) : Vector3.One;
                 if (queueRowViews[i].ChildCount > 0 && queueRowViews[i].GetChildAt(0) is View border)
@@ -1583,10 +1625,10 @@ namespace YesMusic.Ui
                 }
             }
 
-            if (focus == Focus.Queue && queueContainer != null)
+            if ((focus == Focus.Queue || (lyricsMode && lyricsDrawerOpen && lyricsDrawerRow == 1)) && queueContainer != null)
             {
                 int targetOffset = Math.Max(0, (queueIndex - 3) * 92);
-                int maxOffset = Math.Max(0, (queueRowViews.Count * 92) - 800);
+                int maxOffset = Math.Max(0, (queueRowViews.Count * 92) - (lyricsDrawerOpen ? 740 : 800));
                 if (targetOffset > maxOffset) targetOffset = maxOffset;
                 queueContainer.PositionY = -targetOffset;
             }
@@ -1598,6 +1640,14 @@ namespace YesMusic.Ui
             ApplyViewMode();
             Toast(videoMode ? T("Video Mode") : T("Song Mode"));
             UpdateIndicators();
+            if (videoMode && (info?.Current == null || info.Current.Height < maxHeight))
+            {
+                Restart();
+            }
+            else if (!videoMode && player == IntPtr.Zero)
+            {
+                Restart();
+            }
         }
 
         private void ApplyViewMode()
@@ -1608,12 +1658,26 @@ namespace YesMusic.Ui
                 chrome?.Hide();
                 barA?.Hide();
                 barB?.Hide();
+                if (!lyricsDrawerOpen)
+                {
+                    queuePanel?.Hide();
+                    lyricsDrawerBar?.Hide();
+                }
                 if (videoPill != null)
                 {
                     videoPill.Label.Text = videoMode ? T("Song Mode") : T("Video");
                 }
                 RefreshSecondaryPills();
                 return;
+            }
+            lyricsDrawerOpen = false;
+            lyricsDrawerBar?.Hide();
+            if (queuePanel != null)
+            {
+                queuePanel.Position = new Position(1060, 55);
+                queuePanel.SizeHeight = 970;
+                queuePanel.BackgroundColor = Theme.Panel;
+                if (queueClipView != null) queueClipView.SizeHeight = 850;
             }
             if (videoMode)
             {
@@ -1776,14 +1840,105 @@ namespace YesMusic.Ui
             }
         }
 
+        private SecondaryPill AddLyricsDrawerPill(string icon, string text, int x)
+        {
+            int pillH = 44;
+            int pillW = Math.Max(130, text.Length * 11 + 52);
+            var view = Widgets.Rounded(Theme.GlassButton, pillW, pillH, pillH / 2f);
+            view.Position = new Position(x, 15);
+            view.PivotPoint = Tizen.NUI.PivotPoint.Center;
+            view.PositionUsesPivotPoint = false;
+
+            var border = Widgets.CreateFocusBorder(pillW, pillH, pillH / 2f, Theme.FocusRingCyan, Theme.SurfaceFocused);
+            view.Add(border);
+
+            var img = Widgets.Icon(icon, 20, Theme.Text);
+            img.Position = new Position(14, 12);
+            view.Add(img);
+
+            var lbl = Widgets.Label(text, 16, Theme.Text, pillW - 44, pillH, ellipsis: false);
+            lbl.Position = new Position(38, 0);
+            lbl.VerticalAlignment = VerticalAlignment.Center;
+            view.Add(lbl);
+
+            lyricsDrawerBar.Add(view);
+            var pill = new SecondaryPill { Root = view, Border = border, Icon = img, Label = lbl };
+            lyricsDrawerPills.Add(pill);
+            return pill;
+        }
+
+        private void PeekLyricsMinimalBar(double seconds = 3.5)
+        {
+            if (!lyricsMode || lyricsMinimalBar == null) return;
+            lyricsBarUntil = DateTime.Now.AddSeconds(seconds);
+            lyricsMinimalBar.Show();
+            lyricsMinimalBar.RaiseToTop();
+            UpdateMinimalBar();
+        }
+
+        private void ToggleLyricsDrawer(bool open)
+        {
+            lyricsDrawerOpen = open;
+            if (!open)
+            {
+                lyricsDrawerBar?.Hide();
+                queuePanel?.Hide();
+                PeekLyricsMinimalBar(3.5);
+                return;
+            }
+
+            if (lyricsDrawerPlayPill != null)
+            {
+                bool paused = stats.State == 4;
+                lyricsDrawerPlayPill.Label.Text = paused ? T("Play") : T("Pause");
+                lyricsDrawerPlayPill.Icon.ResourceUrl = Theme.Icon(paused ? "play" : "pause");
+            }
+            if (lyricsDrawerBar != null)
+            {
+                lyricsDrawerBar.Show();
+                lyricsDrawerBar.RaiseToTop();
+            }
+            if (queuePanel != null)
+            {
+                queuePanel.Position = new Position(1060, 152);
+                queuePanel.SizeHeight = 874;
+                queuePanel.BackgroundColor = new Color(0.05f, 0.06f, 0.10f, 0.92f);
+                if (queueClipView != null) queueClipView.SizeHeight = 754;
+                queuePanel.Show();
+                queuePanel.RaiseToTop();
+            }
+            lyricsDrawerRow = queueItems.Count > 0 ? 1 : 0;
+            if (queueIndex < 0 || queueIndex >= queueItems.Count) queueIndex = 0;
+            RefreshLyricsDrawer();
+            RefreshQueue();
+            PeekLyricsMinimalBar(8.0);
+        }
+
+        private void RefreshLyricsDrawer()
+        {
+            for (int i = 0; i < lyricsDrawerPills.Count; i++)
+            {
+                var p = lyricsDrawerPills[i];
+                bool f = lyricsDrawerOpen && lyricsDrawerRow == 0 && i == lyricsDrawerActionIdx;
+                p.Root.BackgroundColor = f ? Theme.SurfaceFocused : Theme.GlassButton;
+                p.Root.Scale = f ? new Vector3(1.06f, 1.06f, 1f) : Vector3.One;
+                if (f) p.Border.Show(); else p.Border.Hide();
+                p.Label.TextColor = f ? Theme.AccentCyan : Theme.Text;
+                p.Icon.Color = f ? Theme.FocusRingCyan : Theme.Text;
+            }
+        }
+
         private void EnterLyricsMode()
         {
             lyricsMode = true;
             persistentLyricsMode = true;
+            lyricsDrawerOpen = false;
 
             HideLoading();
             backdrop?.Hide();
             chrome?.Hide();
+            queuePanel?.Hide();
+            lyricsDrawerBar?.Hide();
             barA?.Hide();
             barB?.Hide();
             tooltip?.Hide();
@@ -1813,23 +1968,24 @@ namespace YesMusic.Ui
             lyricsClockMs = pendingSeekMs >= 0 ? pendingSeekMs : stats.PositionMs;
             lyricsClockPrimed = (lyricsClockMs > 0 || stats.State == 3);
             kineticLyricsView.UpdateFrame((long)Math.Round(lyricsClockMs), 0.016f, smoothBass, smoothMid, smoothTreble);
-            lyricsMinimalBar.Show();
-            lyricsMinimalBar.RaiseToTop();
+            PeekLyricsMinimalBar(4.0);
             toast?.RaiseToTop();
-            UpdateMinimalBar();
         }
 
         private void ExitLyricsMode()
         {
             lyricsMode = false;
             persistentLyricsMode = false;
+            lyricsDrawerOpen = false;
 
+            lyricsDrawerBar?.Hide();
             kineticLyricsView?.Hide();
             lyricsMinimalBar?.Hide();
 
             ApplyViewMode();
             buttonIndex = buttons.IndexOf(playButton);
             if (buttonIndex < 0) buttonIndex = 0;
+            secondaryIndex = 0;
             ShowChrome(Focus.Secondary);
             UpdateIndicators();
         }
@@ -1896,6 +2052,7 @@ namespace YesMusic.Ui
                 return;
             }
             closing = true;
+            startGen++;
             watchSync?.Finish(stats.PositionMs, stats.DurationMs, stats.Eos != 0);
             watchSync = null;
             visualizerTick?.Stop();
@@ -1933,6 +2090,7 @@ namespace YesMusic.Ui
         // Quality / audio track change: same video, new player at the current position.
         private void Restart()
         {
+            startGen++;
             watchSync?.Finish(stats.PositionMs, stats.DurationMs, false);
             watchSync = null;
             SavePosition();
@@ -1940,6 +2098,7 @@ namespace YesMusic.Ui
             Release(player);
             player = IntPtr.Zero;
             resumeMs = pos;
+            playbackStarted = false;
             marksDrawn = false;
             UiGuard.Fire("PlayerScreen.Start", Start);
         }
@@ -2003,7 +2162,14 @@ namespace YesMusic.Ui
                 }
                 if (lyricsMode)
                 {
-                    UpdateMinimalBar();
+                    if (!lyricsDrawerOpen && lyricsMinimalBar != null && lyricsMinimalBar.Visibility && now > lyricsBarUntil)
+                    {
+                        lyricsMinimalBar.Hide();
+                    }
+                    else if (lyricsMinimalBar != null && lyricsMinimalBar.Visibility)
+                    {
+                        UpdateMinimalBar();
+                    }
                 }
                 else
                 {
@@ -2406,15 +2572,119 @@ namespace YesMusic.Ui
             }
             if (lyricsMode)
             {
+                if (lyricsDrawerOpen)
+                {
+                    if (back)
+                    {
+                        ToggleLyricsDrawer(false);
+                        return true;
+                    }
+                    if (MiniPlayerDock.IsPlayPauseKey(key))
+                    {
+                        TogglePause();
+                        ToggleLyricsDrawer(true);
+                        return true;
+                    }
+                    if (key == "Up")
+                    {
+                        if (lyricsDrawerRow == 1)
+                        {
+                            if (queueIndex > 0)
+                            {
+                                queueIndex--;
+                                RefreshQueue();
+                            }
+                            else
+                            {
+                                lyricsDrawerRow = 0;
+                                RefreshLyricsDrawer();
+                                RefreshQueue();
+                            }
+                        }
+                        return true;
+                    }
+                    if (key == "Down")
+                    {
+                        if (lyricsDrawerRow == 0 && queueItems.Count > 0)
+                        {
+                            lyricsDrawerRow = 1;
+                            queueIndex = Math.Max(0, Math.Min(queueItems.Count - 1, queueIndex));
+                            RefreshLyricsDrawer();
+                            RefreshQueue();
+                        }
+                        else if (lyricsDrawerRow == 1 && queueIndex + 1 < queueItems.Count)
+                        {
+                            queueIndex++;
+                            RefreshQueue();
+                        }
+                        return true;
+                    }
+                    if (key == "Left" || key == "Right")
+                    {
+                        if (lyricsDrawerRow == 0 && lyricsDrawerPills.Count > 0)
+                        {
+                            lyricsDrawerActionIdx = (lyricsDrawerActionIdx + (key == "Right" ? 1 : -1) + lyricsDrawerPills.Count) % lyricsDrawerPills.Count;
+                            RefreshLyricsDrawer();
+                        }
+                        else if (lyricsDrawerRow == 1 && key == "Left")
+                        {
+                            ToggleLyricsDrawer(false);
+                        }
+                        return true;
+                    }
+                    if (key == "Return")
+                    {
+                        if (lyricsDrawerRow == 0)
+                        {
+                            if (lyricsDrawerActionIdx == 0)
+                            {
+                                ExitLyricsMode();
+                            }
+                            else if (lyricsDrawerActionIdx == 1)
+                            {
+                                TogglePause();
+                                bool paused = stats.State == 4;
+                                if (lyricsDrawerPlayPill != null)
+                                {
+                                    lyricsDrawerPlayPill.Label.Text = paused ? T("Play") : T("Pause");
+                                    lyricsDrawerPlayPill.Icon.ResourceUrl = Theme.Icon(paused ? "play" : "pause");
+                                }
+                            }
+                            else
+                            {
+                                lyricsOffsetMs = Math.Max(-15000, Math.Min(15000, lyricsOffsetMs + (lyricsDrawerActionIdx == 3 ? 250 : -250)));
+                                Toast($"Sync: {(lyricsOffsetMs / 1000.0):+0.00;-0.00;0.00}s");
+                            }
+                        }
+                        else if (queueIndex >= 0 && queueIndex < queueItems.Count)
+                        {
+                            var chosenItem = queueItems[queueIndex];
+                            var remaining = new List<VideoItem>();
+                            for (int q = queueIndex + 1; q < queueItems.Count; q++) remaining.Add(queueItems[q]);
+                            var newHist = new List<VideoItem>(playedHistory);
+                            if (item != null) newHist.Add(item);
+                            for (int q = 0; q < queueIndex; q++) newHist.Add(queueItems[q]);
+                            App.Replace(new PlayerScreen(App, chosenItem, 0, maxHeight, remaining, newHist));
+                        }
+                        return true;
+                    }
+                    return true;
+                }
+
                 if (back)
                 {
                     ExitLyricsMode();
                     return true;
                 }
-                if (key == "XF86PlayBack" || key == "XF86AudioPlay" || key == "XF86AudioPause" || key == "Return")
+                if (MiniPlayerDock.IsPlayPauseKey(key))
                 {
                     TogglePause();
-                    UpdateMinimalBar();
+                    PeekLyricsMinimalBar(3.5);
+                    return true;
+                }
+                if (key == "Return" || key == "Down" || key == "XF86Menu" || key == "Menu")
+                {
+                    ToggleLyricsDrawer(true);
                     return true;
                 }
                 if (key == "XF86AudioNext")
@@ -2431,20 +2701,20 @@ namespace YesMusic.Ui
                 {
                     SeekBy(-1);
                     CommitSeek();
-                    UpdateMinimalBar();
+                    PeekLyricsMinimalBar(3.5);
                     return true;
                 }
                 if (key == "Right" || key == "XF86AudioFastForward")
                 {
                     SeekBy(1);
                     CommitSeek();
-                    UpdateMinimalBar();
+                    PeekLyricsMinimalBar(3.5);
                     return true;
                 }
-                if (key == "Up" || key == "Down")
+                if (key == "Up")
                 {
-                    lyricsOffsetMs = Math.Max(-15000, Math.Min(15000, lyricsOffsetMs + (key == "Up" ? 250 : -250)));
-                    Toast($"Sync: {(lyricsOffsetMs / 1000.0):+0.00;-0.00;0.00}s");
+                    PeekLyricsMinimalBar(4.0);
+                    Toast("[OK / Down] Queue & Player  •  [Play/Pause] Pause  •  [Back] Exit");
                     return true;
                 }
                 return true;
@@ -2551,7 +2821,8 @@ namespace YesMusic.Ui
                                 HideChrome();
                                 return true;
                             }
-                            break;
+                            EnterLyricsMode();
+                            return true;
                         case "XF86Back":
                         case "Escape":
                             if (videoMode)
@@ -2850,7 +3121,7 @@ namespace YesMusic.Ui
                         items.Add(new ListPanel.Item
                         {
                             Text = QualityLabel(q),
-                            Checked = q.Height == (info.Current != null ? info.Current.Height : maxHeight),
+                            Checked = q.Height == (videoMode && info.Current != null ? info.Current.Height : maxHeight),
                         });
                     }
                     break;
@@ -2915,10 +3186,16 @@ namespace YesMusic.Ui
                     break;
                 case Action.Quality:
                     VideoQuality q = PanelQualities()[i];
-                    if (info.Current == null || q.Height != info.Current.Height)
+                    if (!videoMode || info.Current == null || q.Height != info.Current.Height)
                     {
                         Toast(T("Quality {0}", QualityLabel(q)));
                         maxHeight = q.Height;
+                        if (!videoMode)
+                        {
+                            videoMode = true;
+                            ApplyViewMode();
+                            UpdateIndicators();
+                        }
                         Restart();
                     }
                     break;

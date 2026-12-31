@@ -19,7 +19,9 @@ namespace YesMusic.Ui
         public string Title { get; }
         public string Query { get; }   // search rows only (used by "add to home")
         public int Count => items.Count;
+        public bool HasMore => !string.IsNullOrEmpty(continuation);
         public int FocusIndex { get; private set; }
+        public event Action Updated;
         public VideoItem FocusedItem => items.Count > 0 ? items[FocusIndex] : null;
         public VideoItem FirstItem => items.Count > 0 ? items[0] : null;
 
@@ -213,6 +215,7 @@ namespace YesMusic.Ui
             continuation = page.Continuation;
             status.Text = items.Count == 0 ? T("No videos") : "";
             UpdateVisible();
+            Updated?.Invoke();
         }
 
         public void SetFocused(bool value)
@@ -259,6 +262,7 @@ namespace YesMusic.Ui
             cards[FocusIndex].SetFocused(true);
             slide = Widgets.Slide(strip, Theme.FocusMargin - FocusIndex * Step, StripY, slide);
             UpdateVisible();
+            Updated?.Invoke();
             if (fresh && FocusIndex >= items.Count - VisibleAhead && !string.IsNullOrEmpty(continuation))
             {
                 UiGuard.Fire("FeedRow.Load", Load);

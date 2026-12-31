@@ -21,7 +21,24 @@ namespace YesMusic.Ui
         };
         private static readonly string[] BottomRow = { "Space", "Backspace", "Clear", "Search" };
 
-        private enum NavZone { TopNav, Keyboard, Suggestions, Genres, Results, MiniPlayer }
+        private enum NavZone { TopNav, Keyboard, Suggestions, Genres, FilterTabs, Results, MiniPlayer }
+
+        private class FilterTab
+        {
+            public string Label;
+            public string Params;
+            public View Root;
+            public View Border;
+            public TextLabel Text;
+            public int X;
+            public int Width;
+        }
+
+        private static readonly string[] TabPriority =
+        {
+            "Songs", "Videos", "Albums", "Artists", "Community playlists",
+            "Featured playlists", "Podcasts", "Episodes", "Profiles"
+        };
 
         private readonly TopNav topNav;
         private readonly MiniPlayerDock miniDock;
@@ -36,6 +53,7 @@ namespace YesMusic.Ui
         {
             public View Root;
             public View Border;
+            public ImageView Icon;
             public TextLabel Title;
             public string Query;
         }
@@ -48,19 +66,28 @@ namespace YesMusic.Ui
             public string Genre;
         }
 
-        private static readonly List<string> RecentSearches = new List<string>();
         private readonly List<SuggestionCard> suggestionCards = new List<SuggestionCard>();
         private readonly List<GenreTag> genreTags = new List<GenreTag>();
+        private readonly TextLabel suggTitle, suggEmptyLabel;
+
+        private readonly View filterTabsHost, filterStrip;
+        private readonly List<FilterTab> filterTabs = new List<FilterTab>();
+        private readonly Dictionary<int, FeedRow> tabRows = new Dictionary<int, FeedRow>();
+        private readonly TextLabel resultsCountLabel;
+        private Animation filterSlide;
 
         private readonly View resultsHost;
         private FeedRow resultsRow;
 
         private string query = "";
+        private string activeQuery = "";
         private NavZone zone = NavZone.Keyboard;
         private NavZone zoneBeforeMini = NavZone.Keyboard;
         private int keyR = 1, keyC = 0; // starts on 'Q' (or row 0 '1')
         private int suggIdx = 0;
         private int genreIdx = 0;
+        private int filterFocusIdx = 0;
+        private int activeTabIdx = 0;
         private int searchGen = 0;
         private Timer suggestDebounce;
 
@@ -170,11 +197,16 @@ namespace YesMusic.Ui
             keyLabels.Add(botLabels);
             keyBorders.Add(botBorders);
 
-            // Right Pane: Dynamic Live Suggestions
+            // Right Pane: Recent Searches / Dynamic Live Suggestions
             int rightX = 930;
-            var suggTitle = Widgets.Label(T("Search Suggestions"), 20, Color.White, 460, 28, ellipsis: false);
+            suggTitle = Widgets.Label(T("Recent Searches"), 20, Color.White, 460, 28, ellipsis: false);
             suggTitle.Position = new Position(rightX, 88);
             Root.Add(suggTitle);
+
+            suggEmptyLabel = Widgets.Label(T("Your recent searches will appear here"), 15, Theme.TextDim, 460, 44, ellipsis: false);
+            suggEmptyLabel.Position = new Position(rightX, 128);
+            suggEmptyLabel.Hide();
+            Root.Add(suggEmptyLabel);
 
             int cardW = 460;
             int cardH = 44;
@@ -205,7 +237,7 @@ namespace YesMusic.Ui
 
                 Root.Add(sCard);
                 sCard.Hide();
-                suggestionCards.Add(new SuggestionCard { Root = sCard, Border = border, Title = tLbl, Query = "" });
+                suggestionCards.Add(new SuggestionCard { Root = sCard, Border = border, Icon = mIcon, Title = tLbl, Query = "" });
             }
 
             // Right Pane: Browse by Genre
@@ -231,8 +263,8 @@ namespace YesMusic.Ui
             for (int i = 0; i < genres.Length; i++)
             {
                 var g = genres[i];
-                int gW = Math.Max(92, g.Name.Length * 10 + 24);
-                int gH = 36;
+                int gW = Math.Max(104, g.Name.Length * 11 + 26);
+                int gH = 40;
 
                 if (gX + gW > 1860)
                 {
@@ -249,7 +281,7 @@ namespace YesMusic.Ui
                 border.Hide();
                 gCard.Add(border);
 
-                var gLbl = Widgets.Label(g.Name, 13, Color.White, gW, gH, ellipsis: false);
+                var gLbl = Widgets.Label(g.Name, 15, Color.White, gW, gH, ellipsis: false);
                 gLbl.HorizontalAlignment = HorizontalAlignment.Center;
                 gLbl.VerticalAlignment = VerticalAlignment.Center;
                 gCard.Add(gLbl);
@@ -260,11 +292,30 @@ namespace YesMusic.Ui
                 gX += gW + 10;
             }
 
-            // Results Row (loaded dynamically via FeedRow, full 450px height so cards never clip)
+            // Category Filter Tabs (populated dynamically from YouTube Music Search)
+            filterTabsHost = new View
+            {
+                Position = new Position(60, 466),
+                Size = new Size(1460, 44),
+                ClippingMode = ClippingModeType.ClipChildren
+            };
+            filterStrip = new View { Position = new Position(0, 0), Size = new Size(4000, 44) };
+            filterTabsHost.Add(filterStrip);
+            filterTabsHost.Hide();
+            Root.Add(filterTabsHost);
+
+            resultsCountLabel = Widgets.Label("", 15, Theme.TextDim, 340, 32, ellipsis: false);
+            resultsCountLabel.Position = new Position(1520, 472);
+            resultsCountLabel.HorizontalAlignment = HorizontalAlignment.End;
+            resultsCountLabel.VerticalAlignment = VerticalAlignment.Center;
+            resultsCountLabel.Hide();
+            Root.Add(resultsCountLabel);
+
+            // Results Row (loaded dynamically via FeedRow, full height for card artwork + metadata)
             resultsHost = new View
             {
-                Position = new Position(40, 474),
-                Size = new Size(1840, 450),
+                Position = new Position(40, 514),
+                Size = new Size(1840, 420),
                 ClippingMode = ClippingModeType.ClipChildren
             };
             resultsHost.Hide();
@@ -297,14 +348,16 @@ namespace YesMusic.Ui
         {
             if (string.IsNullOrWhiteSpace(query))
             {
-                // Show recent searches if available
-                int count = Math.Min(5, RecentSearches.Count);
+                suggTitle.Text = T("Recent Searches");
+                var recent = LocalStore.LoadRecentSearches();
+                int count = Math.Min(suggestionCards.Count, recent.Count);
                 for (int i = 0; i < suggestionCards.Count; i++)
                 {
                     if (i < count)
                     {
-                        suggestionCards[i].Title.Text = RecentSearches[count - 1 - i];
-                        suggestionCards[i].Query = RecentSearches[count - 1 - i];
+                        suggestionCards[i].Title.Text = recent[i];
+                        suggestionCards[i].Query = recent[i];
+                        suggestionCards[i].Icon.ResourceUrl = Theme.Icon("history");
                         suggestionCards[i].Root.Show();
                     }
                     else
@@ -312,9 +365,12 @@ namespace YesMusic.Ui
                         suggestionCards[i].Root.Hide();
                     }
                 }
+                if (count == 0) suggEmptyLabel.Show(); else suggEmptyLabel.Hide();
                 return;
             }
 
+            suggTitle.Text = T("Search Suggestions");
+            suggEmptyLabel.Hide();
             suggestDebounce?.Stop();
             suggestDebounce = new Timer(150);
             suggestDebounce.Tick += (s, e) =>
@@ -335,6 +391,7 @@ namespace YesMusic.Ui
                         {
                             suggestionCards[i].Title.Text = list[i];
                             suggestionCards[i].Query = list[i];
+                            suggestionCards[i].Icon.ResourceUrl = Theme.Icon("search");
                             suggestionCards[i].Root.Show();
                         }
                         else
@@ -348,35 +405,236 @@ namespace YesMusic.Ui
             suggestDebounce.Start();
         }
 
+        private void ClearSearchResults()
+        {
+            if (resultsRow != null)
+            {
+                resultsHost.Remove(resultsRow);
+                resultsRow = null;
+            }
+            foreach (var r in tabRows.Values)
+            {
+                r?.Dispose();
+            }
+            tabRows.Clear();
+            filterTabs.Clear();
+            filterSlide?.Stop();
+            filterSlide = null;
+            while (filterStrip.ChildCount > 0)
+            {
+                var ch = filterStrip.GetChildAt(0);
+                filterStrip.Remove(ch);
+                ch.Dispose();
+            }
+            filterStrip.Position = new Position(0, 0);
+            filterTabsHost.Hide();
+            resultsCountLabel.Hide();
+            resultsHost.Hide();
+        }
+
+        private void BuildFilterTabs(List<(string Name, string Params)> chips)
+        {
+            filterTabs.Clear();
+            filterSlide?.Stop();
+            filterSlide = null;
+            while (filterStrip.ChildCount > 0)
+            {
+                var ch = filterStrip.GetChildAt(0);
+                filterStrip.Remove(ch);
+                ch.Dispose();
+            }
+
+            var ordered = new List<(string Label, string Params)> { (T("All"), "") };
+            if (chips != null && chips.Count > 0)
+            {
+                var remaining = new List<(string Name, string Params)>(chips);
+                foreach (string pri in TabPriority)
+                {
+                    int idx = remaining.FindIndex(c => string.Equals(c.Name, pri, StringComparison.OrdinalIgnoreCase));
+                    if (idx >= 0)
+                    {
+                        ordered.Add((remaining[idx].Name, remaining[idx].Params));
+                        remaining.RemoveAt(idx);
+                    }
+                }
+                foreach (var c in remaining)
+                {
+                    if (!string.IsNullOrEmpty(c.Name) && !string.IsNullOrEmpty(c.Params))
+                    {
+                        ordered.Add((c.Name, c.Params));
+                    }
+                }
+            }
+
+            int x = 0;
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                var entry = ordered[i];
+                int w = Math.Max(88, entry.Label.Length * 11 + 32);
+                int h = 38;
+                var pill = Widgets.Rounded(Theme.Surface, w, h, 19);
+                pill.Position = new Position(x, 3);
+                pill.PivotPoint = Tizen.NUI.PivotPoint.Center;
+                pill.PositionUsesPivotPoint = false;
+
+                var border = Widgets.CreateFocusBorder(w, h, 19, Theme.FocusRingCyan);
+                border.Hide();
+                pill.Add(border);
+
+                var lbl = Widgets.Label(entry.Label, 15, Theme.Text, w, h, ellipsis: false);
+                lbl.HorizontalAlignment = HorizontalAlignment.Center;
+                lbl.VerticalAlignment = VerticalAlignment.Center;
+                pill.Add(lbl);
+
+                filterStrip.Add(pill);
+                filterTabs.Add(new FilterTab
+                {
+                    Label = entry.Label,
+                    Params = entry.Params,
+                    Root = pill,
+                    Border = border,
+                    Text = lbl,
+                    X = x,
+                    Width = w
+                });
+                x += w + 10;
+            }
+            filterFocusIdx = 0;
+            activeTabIdx = 0;
+            filterStrip.Position = new Position(0, 0);
+            if (filterTabs.Count > 1) filterTabsHost.Show(); else filterTabsHost.Hide();
+        }
+
+        private void EnsureFilterTabVisible(int idx)
+        {
+            if (idx < 0 || idx >= filterTabs.Count) return;
+            var t = filterTabs[idx];
+            int hostW = 1460;
+            int curX = (int)filterStrip.PositionX;
+            int left = t.X + curX;
+            int right = left + t.Width;
+            int nextX = curX;
+            if (left < 0) nextX = -t.X;
+            else if (right > hostW) nextX = hostW - (t.X + t.Width);
+            if (nextX != curX)
+            {
+                filterSlide = Widgets.Slide(filterStrip, nextX, 0, filterSlide);
+            }
+        }
+
+        private void AttachResultsRow(FeedRow row)
+        {
+            if (resultsRow != null && resultsRow != row)
+            {
+                resultsHost.Remove(resultsRow);
+            }
+            resultsRow = row;
+            if (resultsRow.GetParent() != resultsHost)
+            {
+                resultsHost.Add(resultsRow);
+            }
+            resultsHost.Show();
+            miniDock?.RaiseToTop();
+            UpdateResultsCounter();
+        }
+
+        private void UpdateResultsCounter()
+        {
+            if (resultsRow == null || !resultsHost.Visibility)
+            {
+                resultsCountLabel.Hide();
+                return;
+            }
+            if (resultsRow.Count == 0)
+            {
+                resultsCountLabel.Text = "";
+                resultsCountLabel.Hide();
+                return;
+            }
+            string plus = resultsRow.HasMore ? "+" : "";
+            string hint = resultsRow.HasMore ? T(" • Scroll right for more") : "";
+            resultsCountLabel.Text = $"{resultsRow.FocusIndex + 1} / {resultsRow.Count}{plus}{hint}";
+            resultsCountLabel.Show();
+        }
+
+        private void SelectSearchTab(int tabIdx)
+        {
+            if (tabIdx < 0 || tabIdx >= filterTabs.Count || string.IsNullOrEmpty(activeQuery)) return;
+            activeTabIdx = tabIdx;
+            filterFocusIdx = tabIdx;
+            EnsureFilterTabVisible(tabIdx);
+            var tab = filterTabs[tabIdx];
+            int gen = searchGen;
+            string q = activeQuery;
+
+            if (tabRows.TryGetValue(tabIdx, out FeedRow existing))
+            {
+                AttachResultsRow(existing);
+                zone = NavZone.Results;
+                resultsRow.SetFocused(true);
+                UpdateFocusVisuals();
+                return;
+            }
+
+            var row = new FeedRow($"{tab.Label}: {q}", async c => await YouTube.SearchMusicAsync(q, tab.Params, c), 1800);
+            row.Updated += UpdateResultsCounter;
+            tabRows[tabIdx] = row;
+            AttachResultsRow(row);
+            zone = NavZone.Results;
+            UpdateFocusVisuals();
+
+            UiGuard.Fire("SearchScreen.SelectTab", async () =>
+            {
+                await row.Load();
+                if (gen != searchGen || activeTabIdx != tabIdx) return;
+                if (zone == NavZone.Results) row.SetFocused(true);
+                UpdateResultsCounter();
+                UpdateFocusVisuals();
+            });
+        }
+
         private void TriggerSearch(string q)
         {
             if (string.IsNullOrWhiteSpace(q)) return;
             q = q.Trim();
+            activeQuery = q;
 
-            // Save to recent searches dynamically
-            RecentSearches.Remove(q);
-            RecentSearches.Add(q);
+            // Persist recent search dynamically
+            LocalStore.SaveRecentSearch(q);
 
             searchGen++;
             int gen = searchGen;
 
-            if (resultsRow != null)
-            {
-                resultsHost.Remove(resultsRow);
-                resultsRow.Dispose();
-                resultsRow = null;
-            }
+            ClearSearchResults();
+            FeedPage firstPage = null;
 
-            resultsRow = new FeedRow(T("Search Results: {0}", q), async c => await YouTube.SearchMusicAsync(q), 1800);
-            resultsHost.Add(resultsRow);
-            resultsHost.Show();
+            var allRow = new FeedRow(T("Search Results: {0}", q), async c =>
+            {
+                if (string.IsNullOrEmpty(c) && firstPage != null)
+                {
+                    var seeded = firstPage;
+                    firstPage = null;
+                    return seeded;
+                }
+                return await YouTube.SearchMusicAsync(q, null, c);
+            }, 1800);
+            allRow.Updated += UpdateResultsCounter;
+            tabRows[0] = allRow;
+            AttachResultsRow(allRow);
 
             UiGuard.Fire("SearchScreen.TriggerSearch", async () =>
             {
-                await resultsRow.Load();
+                firstPage = await YouTube.SearchMusicAsync(q, null, null);
                 if (gen != searchGen) return;
+
+                var chips = firstPage?.Chips;
+                BuildFilterTabs(chips);
+                await allRow.Load();
+                if (gen != searchGen) return;
+
                 zone = NavZone.Results;
-                resultsRow.SetFocused(true);
+                allRow.SetFocused(true);
+                UpdateResultsCounter();
                 UpdateFocusVisuals();
             });
         }
@@ -414,8 +672,14 @@ namespace YesMusic.Ui
                 }
                 if (zone == NavZone.Results)
                 {
-                    zone = NavZone.Keyboard;
+                    zone = filterTabsHost.Visibility ? NavZone.FilterTabs : NavZone.Keyboard;
                     resultsRow?.SetFocused(false);
+                    UpdateFocusVisuals();
+                    return true;
+                }
+                if (zone == NavZone.FilterTabs)
+                {
+                    zone = NavZone.Keyboard;
                     UpdateFocusVisuals();
                     return true;
                 }
@@ -456,19 +720,71 @@ namespace YesMusic.Ui
                 return true;
             }
 
+            if (zone == NavZone.FilterTabs && filterTabs.Count > 0)
+            {
+                switch (key)
+                {
+                    case "Left":
+                        if (filterFocusIdx > 0)
+                        {
+                            filterFocusIdx--;
+                            EnsureFilterTabVisible(filterFocusIdx);
+                            UpdateFocusVisuals();
+                        }
+                        return true;
+                    case "Right":
+                        if (filterFocusIdx + 1 < filterTabs.Count)
+                        {
+                            filterFocusIdx++;
+                            EnsureFilterTabVisible(filterFocusIdx);
+                            UpdateFocusVisuals();
+                        }
+                        return true;
+                    case "Up":
+                        zone = NavZone.Keyboard;
+                        keyR = keyViews.Count - 1;
+                        UpdateFocusVisuals();
+                        return true;
+                    case "Down":
+                        if (resultsRow != null && resultsHost.Visibility)
+                        {
+                            zone = NavZone.Results;
+                            resultsRow.SetFocused(true);
+                            UpdateFocusVisuals();
+                        }
+                        return true;
+                    case "Return":
+                        SelectSearchTab(filterFocusIdx);
+                        return true;
+                }
+                return true;
+            }
+
             if (zone == NavZone.Results && resultsRow != null)
             {
                 switch (key)
                 {
                     case "Left":
-                        return resultsRow.Move(-1);
+                        bool movedLeft = resultsRow.Move(-1);
+                        UpdateResultsCounter();
+                        return movedLeft;
                     case "Right":
                         resultsRow.Move(1);
+                        UpdateResultsCounter();
                         return true;
                     case "Up":
-                        zone = NavZone.Keyboard;
-                        keyR = keyViews.Count - 1;
                         resultsRow.SetFocused(false);
+                        if (filterTabsHost.Visibility && filterTabs.Count > 0)
+                        {
+                            filterFocusIdx = Math.Max(0, Math.Min(activeTabIdx, filterTabs.Count - 1));
+                            EnsureFilterTabVisible(filterFocusIdx);
+                            zone = NavZone.FilterTabs;
+                        }
+                        else
+                        {
+                            zone = NavZone.Keyboard;
+                            keyR = keyViews.Count - 1;
+                        }
                         UpdateFocusVisuals();
                         return true;
                     case "Down":
@@ -555,6 +871,14 @@ namespace YesMusic.Ui
                             UpdateFocusVisuals();
                             return true;
                         }
+                        if (filterTabsHost.Visibility && filterTabs.Count > 0)
+                        {
+                            filterFocusIdx = Math.Max(0, Math.Min(activeTabIdx, filterTabs.Count - 1));
+                            EnsureFilterTabVisible(filterFocusIdx);
+                            zone = NavZone.FilterTabs;
+                            UpdateFocusVisuals();
+                            return true;
+                        }
                         if (resultsRow != null && resultsHost.Visibility)
                         {
                             zone = NavZone.Results;
@@ -586,6 +910,14 @@ namespace YesMusic.Ui
                     }
                     else if (zone == NavZone.Genres)
                     {
+                        if (filterTabsHost.Visibility && filterTabs.Count > 0)
+                        {
+                            filterFocusIdx = Math.Max(0, Math.Min(activeTabIdx, filterTabs.Count - 1));
+                            EnsureFilterTabVisible(filterFocusIdx);
+                            zone = NavZone.FilterTabs;
+                            UpdateFocusVisuals();
+                            return true;
+                        }
                         if (resultsRow != null && resultsHost.Visibility)
                         {
                             zone = NavZone.Results;
@@ -711,13 +1043,9 @@ namespace YesMusic.Ui
                     else if (action == "Clear")
                     {
                         query = "";
-                        resultsHost.Hide();
-                        if (resultsRow != null)
-                        {
-                            resultsHost.Remove(resultsRow);
-                            resultsRow.Dispose();
-                            resultsRow = null;
-                        }
+                        activeQuery = "";
+                        ClearSearchResults();
+                        RefreshSuggestions();
                     }
                     else if (action == "Search")
                     {
@@ -811,6 +1139,27 @@ namespace YesMusic.Ui
                 {
                     genreTags[i].Border.Hide();
                     genreTags[i].Root.Scale = Vector3.One;
+                }
+            }
+
+            for (int i = 0; i < filterTabs.Count; i++)
+            {
+                bool fTab = (zone == NavZone.FilterTabs && i == filterFocusIdx);
+                bool active = (i == activeTabIdx);
+                var tab = filterTabs[i];
+                if (fTab)
+                {
+                    tab.Border.Show();
+                    tab.Root.BackgroundColor = Theme.SurfaceFocused;
+                    tab.Text.TextColor = Theme.FocusRingCyan;
+                    tab.Root.Scale = new Vector3(1.05f, 1.05f, 1f);
+                }
+                else
+                {
+                    tab.Border.Hide();
+                    tab.Root.BackgroundColor = active ? Theme.Accent : Theme.Surface;
+                    tab.Text.TextColor = active ? Color.White : Theme.TextDim;
+                    tab.Root.Scale = Vector3.One;
                 }
             }
         }

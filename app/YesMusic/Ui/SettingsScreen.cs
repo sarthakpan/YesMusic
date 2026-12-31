@@ -443,6 +443,8 @@ namespace YesMusic.Ui
         {
             l.Add(Toggle(T("Autoplay Queue"), T("Automatically play the next recommended song when a track ends"),
                          () => P.Autoplay, v => P.Autoplay = v));
+            l.Add(Toggle(T("Start in Lyrics Mode"), T("Open songs directly in full-screen Kinetic Lyrics Mode"),
+                         () => P.StartInLyricsMode, v => { P.StartInLyricsMode = v; if (!v) PlayerScreen.ResetPersistentLyricsMode(); }));
             l.Add(Choice(T("Seek Step (Left / Right)"), T("Seconds skipped per press on the timeline"),
                          () => $"{P.SeekStepSeconds} s", d => P.SeekStepSeconds = Cycle(SeekSteps, P.SeekStepSeconds, d)));
             l.Add(Toggle(T("Player Clock"), T("Show the current time badge in the player queue header"),

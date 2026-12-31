@@ -6,12 +6,13 @@
 
 ## Key Features
 
-- **Full-Screen Kinetic Typography Lyrics Mode**: Cinema-inspired living typography viewer featuring 12 alternating choreographies (`SplitOpposing`, `CenteredHeroSandwich`, `BentoVertical90`, `DiagonalCascade`, `ChromaticEchoDrop`, `InvertedPillBlocks`, `BaselineMaskRise`, `TrackStretchRibbon`, `ElasticWaveBounce`, `HeavyScaleSlam`, `CameraWhip90`, `CameraZoomPull`), 5 curated multi-mood palettes + dynamic album-art color fusion, beat-reactive ambient light auras, progressive vocal word illumination, MV-aware sync across dialogue/cuts (via YouTube captions, LRCLIB, YouTube Music, Lyrics.ovh, and SponsorBlock), and automatic Romanized English script for Hindi, Punjabi, Bengali, and other non-Latin songs.
+- **Full-Screen Kinetic Typography Lyrics Mode**: Cinema-inspired living typography viewer featuring **54 shuffled non-repeating choreographies** across 12 layouts (`PosterGrid`, `SplitOpposing`, `CenteredHeroSandwich`, `BentoVertical90`, `BentoRight90`, `DiagonalDown`, `DiagonalUp`, `ZigZagCascade`, `ArchCrown`, `ValleyBowl`, `DualCornerSpread`, `HeadlineSubdeck`), **12 curated Studio Palettes** + album-art color fusion, OLED-safe auto-hiding top bar, floating **Queue & Sync Drawer**, beat-reactive ambient auras, progressive vocal illumination, MV-aware sync (YouTube captions, LRCLIB, YouTube Music, Lyrics.ovh, SponsorBlock), and automatic Romanized English script for Hindi, Punjabi, Bengali, and other non-Latin songs.
+- **Tabbed & Paginated YouTube Music Search**: Search across **All**, **Songs**, **Videos**, **Albums**, **Artists**, **Community playlists**, **Featured playlists**, **Podcasts**, **Episodes**, and **Profiles** with automatic infinite horizontal pagination (`continuation`), per-tab caching, live loaded-item counters, and persistent **Recent Searches**.
 - **Music-Reactive Audio Visualizer**: Smooth polar wave visualizer driven by live audio dynamics—subtle ripples during quiet sections and wide pulses on bass drops—layered over a drifting space backdrop.
-- **Personalized YouTube Music Home**: When signed in, Home dynamically loads your personalized Google account shelves (*Recently played*, *Listen again*, *Mood & genre mixes*, *Artist mixes*, *Forgotten favorites*, *Top charts*), plus live Mood filter chips.
-- **TV-First Interface & Vector Sharpness**: Vector SVG icons, crisp upscaled album artwork, centered focus scaling with non-overflowing cyan focus borders, persistent top profile avatar, and direct remote Play/Pause quick jump into the bottom-right **Mini Player Dock** from anywhere.
-- **Audio-First with Instant Video Toggle**: Play tracks in audio visualizer mode with a synchronized **Playing Next** queue, or switch seamlessly into full-screen Music Video or Kinetic Lyrics mode with adjustable playback speed, SponsorBlock auto-skip, and Shuffle/Repeat modes.
-- **Unified Account & Settings Hub**: Single streamlined view combining Google TV QR device sign-in, account switching/sign-out, playback tuning, theme styles (*Midnight Glass*, *OLED True Black*, *Studio Light*), language, and music region controls.
+- **Personalized Home & Account-Scoped Library**: When signed in, Home dynamically loads your Google account shelves (*Recently played*, *Listen again*, *Mood & genre mixes*, *Artist mixes*, *Forgotten favorites*, *Top charts*) and Library shows only the signed-in user's own playlists, watch history, and Liked Songs (cleared automatically on Sign Out; signed-out Library keeps only device-local Recently Played history).
+- **4K-Sharp TV Interface & Anchored Mini-Player**: `3x` supersampled vector SVG icons, `544px`–`1080px` upscaled artwork, enlarged legibility badges, persistent top profile avatar, and bottom-right anchored **Mini Player Dock** accessible via Play/Pause from anywhere.
+- **Fast Song Startup with Instant Video Toggle**: Opens Song Mode rapidly using lightweight streams while preserving maximum-quality AAC audio, and upgrades cleanly to `maxHeight` (`720p` / `1080p` / `1440p`) when switching to Video Mode.
+- **Unified Account & Settings Hub**: Single streamlined view combining Google TV QR device sign-in, account switching/sign-out, playback tuning (including *Start in Lyrics Mode*), theme styles (*Midnight Glass*, *OLED True Black*, *Studio Light*), language, and music region controls.
 
 ---
 
@@ -30,6 +31,7 @@
    - [Building & Packaging](#building--packaging)
    - [Installing, Debugging & Live UDP Logs](#installing-debugging--live-udp-logs)
    - [Extending YesMusic (Adding Screens, Settings & Feeds)](#extending-yesmusic-adding-screens-settings--feeds)
+3. [Changelog](CHANGELOG.md)
 
 ---
 
@@ -106,13 +108,15 @@ YesMusic is listed directly in the official **[Apps2Samsung Community Packages C
 | **Left / Right** (on Timeline) | Seek backward / forward by your configured Seek Step (`5s`–`60s`, default `10s`). |
 | **Right** (past Transport / Pills) | Enter the **Playing Next** queue panel to pick or preview upcoming songs. |
 | **Transport Row** | `Shuffle`, `Rewind`, `Play/Pause`, `Next`, `Repeat` (Off -> All -> One), `Like`. |
-| **Secondary Pills Row** | **Video** (switch between Audio Visualizer Mode & Video Mode), **Lyrics** (full-screen Kinetic Typography mode), **Quality**, **Speed**, **Audio** track, **Info**, **Stats**. |
-| **Lyrics Mode Controls** | Hides all chrome except a minimal top song + progress bar; stays active across track skips (`Next`/`Prev`); press **Up / Down** to fine-tune lyrics sync offset (`±0.25s`), **Play/Pause** to toggle playback, and **Back** to return to the player. |
-| **Back** | Exit Lyrics Mode (when open), close Video/Queue overlays, or minimize to browsing while keeping audio playing in the **Mini Player Dock**. |
+| **Secondary Pills Row** | **Lyrics** (full-screen Kinetic Typography mode), **Video** (switch between Audio Visualizer Mode & Video Mode), **Quality**, **Speed**, **Audio** track, **Info**, **Stats**. |
+| **Quick Lyrics Entry** | Press **Up** past the timeline (in Song Mode) to jump straight into Lyrics Mode, or enable **Settings → Playback → Start in Lyrics Mode**. |
+| **Lyrics Mode Controls** | Minimal top bar auto-hides for OLED burn-in safety (peeks on track changes, seek, pause, or key press); stays active across track skips; press **OK** / **Down** to open the floating **Queue & Sync Drawer** (`Player View`, `Pause`/`Play`, `Sync -/+0.25s`, **Up Next** queue), **Play/Pause** to toggle playback, and **Back** to close the drawer or exit to the player. |
+| **Search Screen** | Type with the on-screen keyboard, pick a **Recent Search** / live suggestion / genre, then press **Up** from results to filter across **All**, **Songs**, **Videos**, **Albums**, **Artists**, **Community playlists**, etc., and scroll right to load additional pages automatically. |
+| **Back** | Exit Lyrics Mode (when open), close Video/Queue overlays, or minimize to browsing while keeping audio playing in the bottom-right **Mini Player Dock**. |
 
 #### Unified Account & Settings Categories
-- **Account**: Google QR Sign-In / Switch Account, Sign Out, and **Refresh Music Cache** (clears locally cached feeds so Home/Explore/Charts reload cleanly).
-- **Playback**: *Autoplay Queue*, *Seek Step*, *Player Clock* (in the player queue header), *Skip Non-Music & Intros* (SponsorBlock), *Video Mode Resolution* (`720p` / `1080p` / `1440p`), *Captions in Video Mode*, *Hide Video Controls After*, and *Technical Stats Overlay*.
+- **Account**: Google QR Sign-In / Switch Account, Sign Out (clears account-scoped cached shelves), and **Refresh Music Cache** (clears locally cached feeds so Home/Explore/Charts reload cleanly).
+- **Playback**: *Autoplay Queue*, *Start in Lyrics Mode*, *Seek Step*, *Player Clock* (in the player queue header), *Skip Non-Music & Intros* (SponsorBlock), *Video Mode Resolution* (`720p` / `1080p` / `1440p`), *Captions in Video Mode*, *Hide Video Controls After*, and *Technical Stats Overlay*.
 - **Appearance**: *Theme Style* (`Midnight Glass`, `OLED True Black`, `Studio Light`), *App Language*, and *Music Region & Language* (`en-IN`, `hi-IN`, `en-US`, `en-GB`, `fr-FR`, etc.).
 - **About**: App version (synced to release tag), Visualizer status, *Diagnostics & Report* (generates an issue QR with device telemetry), and `GPL-3.0` license.
 
@@ -158,15 +162,15 @@ YesMusic/
 │   │   ├── YouTube.cs               # InnerTube APIs (WEB_REMIX public feeds + TVHTML5 FEtopics_music OAuth personalized feeds, auth.json token refresh, cached AccountInfo)
 │   │   ├── LyricsService.cs         # Multi-source lyrics sync & Romanization (YouTube captions, LRCLIB, YT Music, Lyrics.ovh, SponsorBlock, bilingual DP alignment)
 │   │   ├── AudioEnvelope.cs         # Streaming fMP4 sidx/moof/trun + AAC-LC global_gain/section_data spectral envelope extractor (43 fps -> 60 fps interpolation)
-│   │   └── LocalStore.cs            # Feed cache (feed-*.json), resume positions (positions.json), play history (history.json)
+│   │   └── LocalStore.cs            # Feed cache (feed-*.json), resume positions (positions.json), play history (history.json), recent searches (recent_searches.json)
 │   ├── Ui/
-│   │   ├── KineticLyricsView.cs     # 60 FPS kinetic typography stage (12 scenes, 5 studio mood palettes + art tint, chromatic split shadow, spring physics)
+│   │   ├── KineticLyricsView.cs     # 60 FPS kinetic typography stage (54 shuffled scenes, 12 layouts, 12 studio palettes + art tint, chromatic split shadow, spring physics)
 │   │   ├── WaveVisualizerView.cs    # Custom DALi GLSL quad shader (uBandsA, uBandsB, uAudio animatable uniforms, 8 frequency lobes, 5 contours)
-│   │   ├── PlayerScreen.cs          # 60 FPS audio visualizer + video player, Stopwatch clock interpolation, TrackEnv/DetectBeat, drifting StarDot background, Queue panel
-│   │   ├── HomeScreen.cs            # Home, Explore, Charts, Playlists, Library tab host + dynamic Mood chips + embedded screen host
+│   │   ├── PlayerScreen.cs          # 60 FPS audio visualizer + video player, fast <=360p Song Mode start, floating Lyrics queue/sync drawer, OLED-safe auto-hiding bar
+│   │   ├── HomeScreen.cs            # Home, Explore, Charts, Playlists, Library tab host + dynamic Mood chips + auth-scoped cache keys
 │   │   ├── TopNav.cs                # Persistent top bar with YesMusic SVG branding, tabs, live Google avatar photo, Settings button & clock
 │   │   ├── SettingsScreen.cs        # Unified Account (QR sign-in, profile card, cache reset) & Settings (Playback, Appearance, About)
-│   │   ├── SearchScreen.cs          # On-screen QWERTY + digits keyboard, live suggestions, genre pills, horizontal FeedRow results
+│   │   ├── SearchScreen.cs          # On-screen QWERTY + digits keyboard, persistent Recent Searches, live suggestions, dynamic category filter tabs & paginated FeedRow results
 │   │   ├── PlaylistScreen.cs        # Album / Playlist / Mix tracklist view with Play All / Shuffle
 │   │   ├── ChannelScreen.cs         # Artist / Channel header + subscribe toggle + FeedGrid
 │   │   ├── ExploreScreen.cs         # Dedicated Explore shelves view
@@ -262,8 +266,8 @@ Follow these conventions used across the codebase so additions match TV renderin
 - **No Overflowing Focus Borders**: Always set `PivotPoint = PivotPoint.Center` and `PositionUsesPivotPoint = false` on scalable horizontal rows, tabs, keys, or cards, and leave >= `14px`–`24px` padding inside any `ClippingModeType.ClipChildren` viewport so `Widgets.CreateFocusBorder` (`width + 6, height + 6`) and `Scale` never clip or collide with neighbors.
 - **Thread-Safe Actor Updates**: Never mutate NUI `View` / `TextLabel` / `ImageView` properties from `Task.Run` or background callbacks; wrap UI updates in `UiGuard.Post("Where", () => { ... })`.
 - **Crisp Vector Assets & Artwork**:
-  - Load icons with `Widgets.Icon(name, size, color)` (picks `.svg` first and rasterizes at 2x `DesiredWidth`/`DesiredHeight`). Regenerate or add SVGs in `scripts/GenVectors.py`.
-  - Load remote thumbnails with `YouTube.UpgradeThumb(url, videoId)` into `Widgets.Artwork(...)` (`FittingModeType.ScaleToFill` at 2x pixel density).
+  - Load icons with `Widgets.Icon(name, size, color)` (picks `.svg` first and rasterizes at `3x` `DesiredWidth`/`DesiredHeight`). Regenerate or add SVGs in `scripts/GenVectors.py`.
+  - Load remote thumbnails with `YouTube.UpgradeThumb(url, videoId)` into `Widgets.Artwork(...)` (`FittingModeType.ScaleToFill` at `3x` pixel density up to `1280px`).
 
 ### Adding New Preferences
 1. Add the serialized property cleanly with a default in `Config/AppConfig.cs` (`FromJson` / `ToJson`).

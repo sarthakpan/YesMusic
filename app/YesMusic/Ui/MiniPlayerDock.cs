@@ -8,9 +8,9 @@ namespace YesMusic.Ui
     public class MiniPlayerDock : View
     {
         private const int DockW = 580;
-        private const int DockH = 165;
+        private const int DockH = 168;
         private const int DockX = 1280;
-        private const int DockY = 740;
+        private const int DockY = 868;
 
         private readonly View focusBorder;
         private readonly ImageView thumb;
@@ -75,12 +75,12 @@ namespace YesMusic.Ui
             Add(artistLabel);
 
             // Progress Bar & Timestamps
-            timeLabel = Widgets.Label("0:00", 14, new Color(0.75f, 0.80f, 0.90f, 1f), 48, 20, ellipsis: false);
-            timeLabel.Position = new Position(92, 72);
+            timeLabel = Widgets.Label("0:00", 15, new Color(0.80f, 0.85f, 0.94f, 1f), 50, 22, ellipsis: false);
+            timeLabel.Position = new Position(90, 71);
             Add(timeLabel);
 
             int trackW = 362;
-            var track = Widgets.Rounded(new Color(1f, 1f, 1f, 0.14f), trackW, 4, 2);
+            var track = Widgets.Rounded(new Color(1f, 1f, 1f, 0.16f), trackW, 4, 2);
             track.Position = new Position(144, 80);
             Add(track);
 
@@ -93,8 +93,8 @@ namespace YesMusic.Ui
             playhead.Position = new Position(144, 82);
             Add(playhead);
 
-            durationLabel = Widgets.Label("0:00", 14, new Color(0.75f, 0.80f, 0.90f, 1f), 50, 20, ellipsis: false);
-            durationLabel.Position = new Position(514, 72);
+            durationLabel = Widgets.Label("0:00", 15, new Color(0.80f, 0.85f, 0.94f, 1f), 52, 22, ellipsis: false);
+            durationLabel.Position = new Position(514, 71);
             Add(durationLabel);
 
             // Controls Row (Prev, Play/Pause, Next)
@@ -122,9 +122,9 @@ namespace YesMusic.Ui
             Add(nextBtn);
 
             // Hint
-            hintLabel = Widgets.Label("[Play/Pause] Quick Control • [▼] Mini-Player • [OK] Open", 12, new Color(0.6f, 0.65f, 0.75f, 0.75f), 540, 20, ellipsis: false);
+            hintLabel = Widgets.Label("[Play/Pause] Quick Control • [▼] Mini-Player • [OK] Open", 14, new Color(0.72f, 0.78f, 0.88f, 0.85f), 548, 22, ellipsis: false);
             hintLabel.HorizontalAlignment = HorizontalAlignment.Center;
-            hintLabel.Position = new Position(20, 142);
+            hintLabel.Position = new Position(16, 142);
             Add(hintLabel);
 
             Hide();
@@ -148,7 +148,7 @@ namespace YesMusic.Ui
             {
                 titleLabel.Text = item.Title ?? "";
                 artistLabel.Text = item.Channel ?? "";
-                thumb.ResourceUrl = YouTube.UpgradeThumb(item.Thumbnail, item.Id, 256);
+                thumb.ResourceUrl = YouTube.UpgradeThumb(item.Thumbnail, item.Id, 544);
                 Widgets.EnableMarquee(titleLabel, Widgets.NeedsScroll(titleLabel.Text, Theme.BodySize - 3, 450));
                 Widgets.EnableMarquee(artistLabel, Widgets.NeedsScroll(artistLabel.Text, Theme.SmallSize - 2, 450));
             }
